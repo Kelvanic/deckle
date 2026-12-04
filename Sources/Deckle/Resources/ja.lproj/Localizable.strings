@@ -80,6 +80,8 @@
 "Dark" = "濃色";
 "Dark paper" = "濃色の紙";
 "Deckle %@ is available" = "Deckle %@ を利用できます";
+"Deckle, paper off" = "Deckle、紙：オフ";
+"Deckle, paper on" = "Deckle、紙：オン";
 "Deckle can't write to this folder. Move it to ~/Applications, or install the update manually." = "このフォルダに書き込めません。~/Applications に移すか、手動で更新してください。";
 "Deckle isn't running as an app bundle. Install Deckle.app in /Applications or ~/Applications, then reopen it." = "Deckle.app を /Applications または ~/Applications にインストールして開き直してください。";
 "Deckle will relaunch automatically." = "Deckle は自動的に再起動します。";

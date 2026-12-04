@@ -80,6 +80,8 @@
 "Dark" = "Тёмная";
 "Dark paper" = "Тёмная бумага";
 "Deckle %@ is available" = "Доступна версия Deckle %@";
+"Deckle, paper off" = "Deckle, бумага выключена";
+"Deckle, paper on" = "Deckle, бумага включена";
 "Deckle can't write to this folder. Move it to ~/Applications, or install the update manually." = "Нет доступа для записи. Переместите Deckle в ~/Applications или установите обновление вручную.";
 "Deckle isn't running as an app bundle. Install Deckle.app in /Applications or ~/Applications, then reopen it." = "Установите Deckle.app в /Applications или ~/Applications и откройте снова.";
 "Deckle will relaunch automatically." = "Deckle перезапустится автоматически.";

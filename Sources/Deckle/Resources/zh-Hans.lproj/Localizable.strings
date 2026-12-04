@@ -80,6 +80,8 @@
 "Dark" = "深色";
 "Dark paper" = "深色纸张";
 "Deckle %@ is available" = "Deckle %@ 已发布";
+"Deckle, paper off" = "Deckle，纸张已关闭";
+"Deckle, paper on" = "Deckle，纸张已开启";
 "Deckle can't write to this folder. Move it to ~/Applications, or install the update manually." = "Deckle 无法写入此文件夹，请移到 ~/Applications 或手动安装更新。";
 "Deckle isn't running as an app bundle. Install Deckle.app in /Applications or ~/Applications, then reopen it." = "请将 Deckle.app 安装到 /Applications 或 ~/Applications 后重新打开。";
 "Deckle will relaunch automatically." = "Deckle 将自动重新启动。";

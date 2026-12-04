@@ -23,7 +23,8 @@ struct MenuBarLabel: View {
     @ObservedObject private var state = AppState.shared
 
     var body: some View {
-        Image(nsImage: state.shouldShowOverlay && !state.isComparingOriginal ? Icons.menuOn : Icons.menuOff)
+        Image(nsImage: Icons.menuIcon(active: state.shouldShowOverlay && !state.isComparingOriginal,
+                                     language: state.language))
     }
 }
 

@@ -80,6 +80,8 @@
 "Dark" = "어두운색";
 "Dark paper" = "어두운 종이";
 "Deckle %@ is available" = "Deckle %@ 버전이 출시되었습니다";
+"Deckle, paper off" = "Deckle, 종이 꺼짐";
+"Deckle, paper on" = "Deckle, 종이 켜짐";
 "Deckle can't write to this folder. Move it to ~/Applications, or install the update manually." = "이 폴더에 쓸 수 없습니다. ~/Applications로 옮기거나 수동으로 업데이트하세요.";
 "Deckle isn't running as an app bundle. Install Deckle.app in /Applications or ~/Applications, then reopen it." = "Deckle.app을 /Applications 또는 ~/Applications에 설치한 뒤 다시 여세요.";
 "Deckle will relaunch automatically." = "Deckle이 자동으로 다시 시작됩니다.";

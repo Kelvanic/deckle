@@ -80,6 +80,8 @@
 "Dark" = "Oscuro";
 "Dark paper" = "Papel oscuro";
 "Deckle %@ is available" = "Deckle %@ está disponible";
+"Deckle, paper off" = "Deckle, papel desactivado";
+"Deckle, paper on" = "Deckle, papel activado";
 "Deckle can't write to this folder. Move it to ~/Applications, or install the update manually." = "No se puede escribir en esta carpeta. Mueve Deckle a ~/Applications o instala la actualización manualmente.";
 "Deckle isn't running as an app bundle. Install Deckle.app in /Applications or ~/Applications, then reopen it." = "Instala Deckle.app en /Applications o ~/Applications y vuelve a abrirlo.";
 "Deckle will relaunch automatically." = "Deckle se reiniciará automáticamente.";
