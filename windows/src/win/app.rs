@@ -180,7 +180,10 @@ impl App {
                 self.state.select_paper(id);
             }
             Command::Quit => {
-                // WM_DESTROY only posts the quit message; `shutdown` cleans up.
+                // Release the tray icon, hotkey, hook and overlays while the
+                // window still exists: NIM_DELETE names the icon by its window.
+                // WM_DESTROY then only posts the quit message.
+                self.close();
                 unsafe { DestroyWindow(self.hwnd) };
                 return;
             }
@@ -193,14 +196,18 @@ impl App {
         self.refresh();
     }
 
+    /// Idempotent: Quit calls it before destroying the window, and `shutdown`
+    /// calls it again after the message loop ends.
     fn close(&mut self) {
         unsafe {
             KillTimer(self.hwnd, SNOOZE_TIMER);
             if self.hotkey_registered {
                 UnregisterHotKey(self.hwnd, HOTKEY_ID);
+                self.hotkey_registered = false;
             }
             if !self.foreground_hook.is_null() {
                 UnhookWinEvent(self.foreground_hook);
+                self.foreground_hook = null_mut();
             }
         }
         self.tray.remove();

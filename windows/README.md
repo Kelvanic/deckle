@@ -25,7 +25,7 @@ Not yet ported: Paper Mill and custom papers, importing `.decklepaper.json` file
 
 ## Build and run
 
-Requires Windows 10 or later and a Rust toolchain ([rustup](https://rustup.rs)).
+Requires Windows 10 version 1703 (Creators Update) or later and a Rust toolchain ([rustup](https://rustup.rs)).
 
 ```powershell
 cd windows

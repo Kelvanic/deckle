@@ -34,6 +34,8 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    # The smoke test drives a GUI menu; a stuck dialog must not hold the runner.
+    timeout-minutes: 20
     defaults:
       run:
         # bash stops at the first failing command; pwsh would only report
