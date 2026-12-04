@@ -74,20 +74,31 @@ final class CompositorOverlay {
         _ = api.alpha(connection, windowID, Float(alpha))
     }
 
-    func show() {
-        _ = api.order(connection, windowID, 1, 0)
+    /// Returns false when WindowServer refuses to order the window in; the
+    /// caller then falls back to the AppKit panel instead of fading an
+    /// offscreen window.
+    @discardableResult
+    func show() -> Bool {
+        guard windowID != 0, api.order(connection, windowID, 1, 0) == 0 else { return false }
         OverlaySpace.shared?.attach(windowID: windowID)
         isVisible = true
+        return true
     }
 
-    func hide() {
-        _ = api.order(connection, windowID, 0, 0)
-        isVisible = false
+    /// Returns false when the window may still be on screen; the caller must
+    /// then `close()` it, which releases the server window outright.
+    @discardableResult
+    func hide() -> Bool {
+        guard windowID != 0 else { return true }
+        let ordered = api.order(connection, windowID, 0, 0) == 0
+        isVisible = !ordered
+        return ordered
     }
 
     func close() {
         guard windowID != 0 else { return }
         hide()
+        isVisible = false
         context = nil
         _ = api.release(connection, windowID)
         windowID = 0

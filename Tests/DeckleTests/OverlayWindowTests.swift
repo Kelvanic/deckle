@@ -72,4 +72,26 @@ final class OverlayWindowTests: XCTestCase {
             .first { ($0[kCGWindowNumber as String] as? NSNumber)?.uint32Value == id }
         XCTAssertFalse(closed?[kCGWindowIsOnscreen as String] as? Bool ?? false)
     }
+
+    /// Refreshes repeat the hide fade while a slider drags; repeating it must
+    /// not restart the clock, or the overlay never orders out.
+    @MainActor
+    func testRepeatedFadeOutStillCompletes() throws {
+        guard let screen = NSScreen.screens.first else { throw XCTSkip("No display attached") }
+        _ = NSApplication.shared
+        let window = OverlayWindow(screen: screen)
+        defer { window.close() }
+        window.alphaValue = 0.002
+        window.apply(texture: TexturePreset.all[0], adjustments: .none)
+        window.orderFrontRegardless()
+
+        var completions = 0
+        let deadline = Date(timeIntervalSinceNow: 0.4)
+        while Date() < deadline {
+            window.fade(to: 0, duration: 0.1) { completions += 1 }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        XCTAssertGreaterThan(completions, 0, "A fade toward an unchanged target restarted instead of finishing")
+        XCTAssertEqual(window.alphaValue, 0, accuracy: 0.0001)
+    }
 }

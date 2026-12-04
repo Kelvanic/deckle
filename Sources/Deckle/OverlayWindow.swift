@@ -10,6 +10,10 @@ final class OverlayWindow: NSPanel {
     private var compositor: CompositorOverlay?
     private var attemptedCompositor = false
     private var fadeTimer: Timer?
+    /// Where the running fade is heading. Refreshes arrive many times a
+    /// second while a slider drags; repeating a fade toward the same target
+    /// must not restart its clock, or a fade-out never completes.
+    private var fadeTarget: CGFloat?
 
     init(screen: NSScreen) {
         overlayScreen = screen
@@ -53,13 +57,16 @@ final class OverlayWindow: NSPanel {
     func setIntensity(_ value: CGFloat) {
         fadeTimer?.invalidate()
         fadeTimer = nil
+        fadeTarget = nil
         alphaValue = value
     }
 
     /// AppKit's NSWindow animator only animates its own server window. Drive
     /// both backends through the same setter; the timer exists only for a fade.
     func fade(to target: CGFloat, duration: TimeInterval = 0.4, completion: (() -> Void)? = nil) {
+        if fadeTimer != nil, fadeTarget == target { return }
         fadeTimer?.invalidate()
+        fadeTarget = target
         let initial = alphaValue
         let started = ProcessInfo.processInfo.systemUptime
         let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
@@ -71,6 +78,7 @@ final class OverlayWindow: NSPanel {
                 if progress == 1 {
                     timer.invalidate()
                     self.fadeTimer = nil
+                    self.fadeTarget = nil
                     completion?()
                 }
             }
@@ -87,21 +95,30 @@ final class OverlayWindow: NSPanel {
         }
         if let compositor {
             compositor.setAlpha(alphaValue)
-            compositor.show()
-        } else {
-            super.orderFrontRegardless()
-            OverlaySpace.shared?.attach(self)
+            if compositor.show() { return }
+            // Ordering failed: drop the direct window for good and present
+            // through the panel, rather than fading a window that isn't there.
+            compositor.close()
+            self.compositor = nil
         }
+        super.orderFrontRegardless()
+        OverlaySpace.shared?.attach(self)
     }
 
     override func orderOut(_ sender: Any?) {
-        if let compositor { compositor.hide() }
-        else { super.orderOut(sender) }
+        guard let compositor else { super.orderOut(sender); return }
+        if !compositor.hide() {
+            // Releasing the server window removes it even if ordering out
+            // failed; later shows use the panel.
+            compositor.close()
+            self.compositor = nil
+        }
     }
 
     override func close() {
         fadeTimer?.invalidate()
         fadeTimer = nil
+        fadeTarget = nil
         compositor?.close()
         compositor = nil
         super.close()
