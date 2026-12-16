@@ -66,6 +66,25 @@ fn with_app<R>(action: impl FnOnce(&mut App) -> R) -> Option<R> {
     APP.with(|cell| cell.try_borrow_mut().ok().and_then(|mut app| app.as_mut().map(action)))
 }
 
+/// Runs a message handler on the app state. Win32 can deliver a sent message
+/// while another handler holds the state: `Shell_NotifyIconW` waits on
+/// Explorer and dispatches sent messages meanwhile. Such a message goes back
+/// on the queue, so the message loop delivers it once that handler returns.
+fn handle(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM, action: impl FnOnce(&mut App)) {
+    let held = APP.with(|cell| match cell.try_borrow_mut() {
+        Ok(mut app) => {
+            if let Some(app) = app.as_mut() {
+                action(app);
+            }
+            false
+        }
+        Err(_) => true,
+    });
+    if held {
+        unsafe { PostMessageW(hwnd, message, wparam, lparam) };
+    }
+}
+
 /// Asks for a refresh from code that may run inside another handler.
 pub(super) fn request_refresh() {
     let hwnd = MAIN_WINDOW.load(Ordering::Relaxed);
@@ -218,7 +237,7 @@ impl App {
 unsafe extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     let taskbar_created = TASKBAR_CREATED.load(Ordering::Relaxed);
     if taskbar_created != 0 && message == taskbar_created {
-        with_app(|app| app.tray.add_again());
+        handle(hwnd, message, wparam, lparam, |app| app.tray.add_again());
         return 0;
     }
     match message {
@@ -235,27 +254,27 @@ unsafe extern "system" fn window_proc(hwnd: HWND, message: u32, wparam: WPARAM, 
         }
         WM_HOTKEY => {
             if wparam == HOTKEY_ID as WPARAM {
-                with_app(|app| app.run(Command::Toggle));
+                handle(hwnd, message, wparam, lparam, |app| app.run(Command::Toggle));
             }
             0
         }
         WM_TIMER if wparam == SNOOZE_TIMER => {
-            with_app(App::refresh);
+            handle(hwnd, message, wparam, lparam, App::refresh);
             0
         }
         WM_DISPLAYCHANGE | WM_APP_REFRESH => {
-            with_app(App::refresh);
+            handle(hwnd, message, wparam, lparam, App::refresh);
             0
         }
         WM_POWERBROADCAST => {
             // A snooze may have ended while the machine slept.
             if wparam == PBT_APMRESUMEAUTOMATIC as WPARAM {
-                with_app(App::refresh);
+                handle(hwnd, message, wparam, lparam, App::refresh);
             }
             1
         }
         WM_APP_RAISE => {
-            with_app(|app| app.overlays.raise());
+            handle(hwnd, message, wparam, lparam, |app| app.overlays.raise());
             0
         }
         WM_DESTROY => {

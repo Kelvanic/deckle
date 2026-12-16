@@ -116,6 +116,9 @@ fn create_icon(size: usize, on: bool) -> HICON {
         let mut bits = null_mut();
         let color = CreateDIBSection(null_mut(), &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
         if color.is_null() || bits.is_null() {
+            if !color.is_null() {
+                DeleteObject(color);
+            }
             return null_mut();
         }
         let target = std::slice::from_raw_parts_mut(bits as *mut u8, size * size * 4);
