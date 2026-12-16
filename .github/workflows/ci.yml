@@ -2,6 +2,8 @@ name: CI
 
 # Keep the runner and Xcode version in sync with release.yml.
 # The Windows job lints, tests, and builds the Rust port under windows/.
+# `changes` decides which platform jobs a change needs. Jobs are skipped, not
+# filtered out with `on.paths`, so a skipped job still reports a status.
 on:
   pull_request:
   push:
@@ -11,13 +13,74 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request supersedes its older run; every commit that
+# lands on main keeps its own complete run.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.classify.outputs.macos }}
+      windows: ${{ steps.classify.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # A pull request checks out its merge commit; its first parent is
+          # the base branch, so two commits are enough to diff the change.
+          fetch-depth: 2
+
+      - id: classify
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run_all() {
+            echo "macos=true" >> "$GITHUB_OUTPUT"
+            echo "windows=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              files=$(git diff --name-only HEAD^1 HEAD) || run_all
+              ;;
+            push)
+              # A new branch, or a force push that dropped the old tip, has no
+              # usable base: check everything.
+              [[ "$BEFORE" =~ ^0+$ ]] && run_all
+              git fetch --no-tags --depth=1 origin "$BEFORE" || run_all
+              files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA") || run_all
+              ;;
+            *)
+              run_all
+              ;;
+          esac
+
+          macos=false
+          windows=false
+          while IFS= read -r file; do
+            case "$file" in
+              "") ;;
+              .github/workflows/*) macos=true; windows=true ;;
+              *.md | docs/* | LICENSE | DESIGN.json | .gitignore) ;;
+              windows/*) windows=true ;;
+              *) macos=true ;;
+            esac
+          done <<< "$files"
+
+          printf 'Changed files:\n%s\n' "$files"
+          echo "macos=$macos windows=$windows"
+          echo "macos=$macos" >> "$GITHUB_OUTPUT"
+          echo "windows=$windows" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
     runs-on: macos-15
+    timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
@@ -32,6 +95,8 @@ jobs:
         run: make build UNIVERSAL=1
 
   windows:
+    needs: changes
+    if: needs.changes.outputs.windows == 'true'
     runs-on: windows-latest
     # The smoke test drives a GUI menu; a stuck dialog must not hold the runner.
     timeout-minutes: 20

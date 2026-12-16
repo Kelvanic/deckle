@@ -27,7 +27,7 @@ make dmg                            # Local DMG
 
 Before shipping a code change, run `swift test`. For release-sensitive changes, also run `make build UNIVERSAL=1`: a universal release build can expose actor-isolation errors that a local single-architecture build misses.
 
-CI and releases use `macos-15` with Xcode 16.4. `.github/workflows/ci.yml` runs the checks on every PR and push to `main`. Keep source compatible with Swift 5.9: inside a `[weak self]` callback, give the hop its own capture — `Task { @MainActor [weak self] in self?.work() }` — because Xcode 15 rejects `self?` from the outer closure as a captured `var`.
+CI and releases use `macos-15` with Xcode 16.4. `.github/workflows/ci.yml` runs on every PR and push to `main`; its `changes` job skips the macOS job for changes confined to docs, Markdown, or `windows/`, and the Windows job unless `windows/` changed. Any workflow change runs both. `retry-unstarted.yml` re-runs jobs that GitHub cancelled because no hosted runner picked them up; it acts only once the file is on the default branch. Keep source compatible with Swift 5.9: inside a `[weak self]` callback, give the hop its own capture — `Task { @MainActor [weak self] in self?.work() }` — because Xcode 15 rejects `self?` from the outer closure as a captured `var`.
 
 ## Source map
 
