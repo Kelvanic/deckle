@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Deckle is a focused macOS menu-bar app that overlays deterministic paper texture on every display. Keep it small, native, energy-efficient, and compatible with macOS 13.
+Deckle is a focused macOS menu-bar app that overlays deterministic paper texture on every display. Keep it small, native, energy-efficient, and compatible with macOS 13. A Windows preview of the core lives in `windows/`; see [Windows port](#windows-port).
 
 ## Project facts
 
@@ -69,6 +69,7 @@ CI and releases use `macos-15` with Xcode 16.4. `.github/workflows/ci.yml` runs 
   - Do not add wall-clock reads, system randomness, or `hashValue`.
 - Pet animation is one ~30 Hz timer updating retained layer transforms and a small window frame. Stop it when pets are off/hidden, the display sleeps, or the session is inactive; under Reduce Motion or Low Power Mode the pet stays visible but settles into a grounded still pose. Do not render textures or rebuild artwork per frame.
 - Every pet layer is canvas-sized with an explicit pivot, so all paths share one canvas space and anchor rotations work.
+- Pet volume comes from `PetArtwork.piece`/`fanPiece`: a soft `shadowPath` cast shadow plus `volume(_:)` form shading — translucent bands built at build time by subtracting the path from copies slid along `PetArtwork.light`. No masks, filters, or gradients. The shading layer has `zPosition` 1 so details added later sit under it; anything that must draw above a piece's shading inside the same group (a nested piece like the tail tip, eye glints, a pupil) needs `zPosition` 2.
 - `PetRig` never writes the host-owned `root` transform; hosts size it with `place(in:)`. Overlays (sleep z's, bubbles) live unflipped in root space.
 - No pose may draw outside the 160 × 120 canvas; `PetArtworkTests` sweeps every mood to enforce it.
 - Keep posture arithmetic in short typed terms (`weigh`). Xcode 15 can time out on long literal `CGFloat` expressions.
@@ -109,6 +110,18 @@ CI and releases use `macos-15` with Xcode 16.4. `.github/workflows/ci.yml` runs 
 - Preserve stable entry points for New and Import. A dismissible promo card is not sufficient navigation.
 - `MenuDismiss` may dismiss MenuBarExtra/popover content only. It must not order out `NSColorPanel`, `NSStatusBarWindow`, or arbitrary nonactivating panels, and it must never send a generic `performClose:` down the responder chain.
 - AppKit and observable UI singletons are `@MainActor`. Stored callback closures are not automatically actor-isolated; hop explicitly with `Task { @MainActor in ... }` before calling them.
+
+## Windows port
+
+`windows/` is a self-contained Rust crate (`deckle-windows`). It is a port of the macOS core, not a shared codebase: the Swift app stays the reference.
+
+- Dependencies: `windows-sys` only, and only on Windows. Do not add crates for behavior the standard library or Win32 provides.
+- Everything outside `src/win/` is platform-independent and must keep building and testing on macOS and Linux. Keep Win32 calls inside `src/win/`.
+- `src/papers.rs` mirrors the built-ins in `TexturePreset.swift`. When a built-in's id, seed, or recipe changes, change both.
+- `src/renderer.rs` ports the v4 spectral fiber engine. Keep its constants and the order of every random draw identical to `TextureRenderer.swift`; output need not be byte-identical across platforms.
+- Overlays follow the macOS contract: one click-through, never-activating, topmost window per monitor; render only when visible; keep only the small tile in process memory.
+- Win32 can re-enter the window procedure (the tray menu runs a modal loop). Borrow the app state briefly and never across `TrackPopupMenuEx`.
+- Commands, from `windows/`: `cargo test`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and on non-Windows hosts `cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings` to type-check `src/win/`. CI runs the first three on `windows-latest`, uploads `deckle.exe`, then runs `scripts/smoke.ps1`. That script launches the app over Notepad, fails unless the overlay and tray windows appear and change the screen, and uploads screenshots. Refresh `docs/windows-*.png` from those screenshots when the Windows UI changes.
 
 ## Testing expectations
 
@@ -154,7 +167,7 @@ UI and AppKit window behavior often lack a useful unit-test seam. For those chan
 - Keep one coherent feature or fix per PR.
 - Include the exact verification commands and results.
 - Include screenshots for UI work.
-- Do not commit `.build/`, `build/`, `dist/`, local preferences, exported private papers, or signing credentials.
+- Do not commit `.build/`, `build/`, `dist/`, `windows/target/`, local preferences, exported private papers, or signing credentials.
 
 ## Releases
 

@@ -135,6 +135,12 @@ Open Controls and settings → Settings → Language to choose English, 简体�
 
 The language catalogs have received an AI-assisted editorial pass for UI terminology and paper-material descriptions. Native-speaker feedback is still welcome. New built-in desk setups have translated display names. Previously saved names and user-created names stay as entered.
 
+## Windows (preview)
+
+A native Windows port of the core lives in [`windows/`](windows/README.md): paper on every monitor, all 26 built-in papers, a tray menu for on/off, snooze, paper, and intensity, and Ctrl+Alt+P. It is a small Rust program that needs no runtime. Build it with `cargo run --release` from `windows/`, or download `deckle.exe` from the `deckle-windows` artifact of a CI run on `main`. Paper Mill, custom papers, pets, and the other Mac features are not ported yet.
+
+<p align="center"><img src="docs/windows-paper-menu.png" alt="Deckle's Soft Wove paper over Notepad on Windows, with the tray menu and its Paper submenu open" width="512"></p>
+
 ## How it works
 
 - Deckle presents one directly drawn, transparent WindowServer window per display at `.screenSaver` level, in a separate compositor space. This keeps the texture at display coordinates during both full-screen desktop swipes and native full-screen enter/exit zoom animations. Window creation follows the approach in [SketchyBar's window implementation](https://github.com/FelixKratz/SketchyBar/blob/master/src/window.c); the SkyLight entry points are resolved dynamically. If unavailable, Deckle uses a nonactivating AppKit panel with all-Spaces and Stage Manager behavior. Both paths ignore mouse events, stay out of window cycling, and remain visible while Deckle is inactive. Display geometry, backing-scale, or capture-setting changes rebuild the affected window.
@@ -173,7 +179,7 @@ make build UNIVERSAL=1      # arm64 + x86_64 release compile, as the release wor
 make clean
 ```
 
-No third-party dependencies; only Apple frameworks such as SwiftUI, AppKit, Combine, Accelerate, ServiceManagement, and Carbon (for the global hotkey).
+No third-party dependencies; only Apple frameworks such as SwiftUI, AppKit, Combine, Accelerate, ServiceManagement, and Carbon (for the global hotkey). The Windows port in `windows/` builds with Cargo and depends only on Microsoft's `windows-sys` bindings; see [its README](windows/README.md).
 
 Regenerate the native review renders in `docs/` (desk, library, Paper Mill, and reading proofs) with:
 
