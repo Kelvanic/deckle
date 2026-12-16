@@ -33,7 +33,7 @@ cargo run --release            # build and launch
 cargo test                     # unit tests (renderer, papers, settings, state, menu)
 ```
 
-The executable is `windows\target\release\deckle.exe`. CI builds it for every pull request and uploads it for pushes to `main`; download it from the `deckle-windows` artifact of a CI run on `main`. The build is unsigned, so SmartScreen may warn on first launch.
+The executable is `windows\target\release\deckle.exe`. Each [release](https://github.com/Kelvanic/deckle/releases/latest) from 2.1.0 on carries a prebuilt `Deckle-<version>-windows-x64.exe` with a SHA-256 checksum. The build is unsigned, so SmartScreen may warn on first launch.
 
 CI also runs `scripts/smoke.ps1` on the Windows runner. The script launches `deckle.exe` over a page of text in Notepad and fails unless the tray window and a visible overlay appear and the overlay changes the screen. It also saves screenshots of four papers and the tray menu, which CI uploads as the `deckle-windows-screenshots` artifact. To run it locally after a release build:
 

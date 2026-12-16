@@ -137,7 +137,7 @@ The language catalogs have received an AI-assisted editorial pass for UI termino
 
 ## Windows (preview)
 
-A native Windows port of the core lives in [`windows/`](windows/README.md): paper on every monitor, all 26 built-in papers, a tray menu for on/off, snooze, paper, and intensity, and Ctrl+Alt+P. It is a small Rust program that needs no runtime. Build it with `cargo run --release` from `windows/`, or download `deckle.exe` from the `deckle-windows` artifact of a CI run on `main`. Paper Mill, custom papers, pets, and the other Mac features are not ported yet.
+A native Windows port of the core lives in [`windows/`](windows/README.md): paper on every monitor, all 26 built-in papers, a tray menu for on/off, snooze, paper, and intensity, and Ctrl+Alt+P. It is a small Rust program that needs no runtime. Download `Deckle-<version>-windows-x64.exe` from the [latest release](https://github.com/Kelvanic/deckle/releases/latest), or build it with `cargo run --release` from `windows/`. The download is unsigned, so SmartScreen may warn on first launch. Paper Mill, custom papers, pets, and the other Mac features are not ported yet.
 
 <p align="center"><img src="docs/windows-paper-menu.png" alt="Deckle's Soft Wove paper over Notepad on Windows, with the tray menu and its Paper submenu open" width="512"></p>
 
