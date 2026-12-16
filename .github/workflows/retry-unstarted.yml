@@ -1,0 +1,40 @@
+name: Retry unstarted jobs
+
+# Hosted macOS runners sometimes never pick a job up; GitHub cancels it after
+# about 15 minutes with "The job was not acquired by Runner". That is runner
+# capacity, not a failed check, so re-run those jobs. Real failures are left
+# alone. workflow_run only fires for workflow files on the default branch.
+on:
+  workflow_run:
+    workflows: [CI, Release]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          jobs=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | .id')
+          for job in $jobs; do
+            messages=$(gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message')
+            if grep -q 'not acquired by Runner' <<< "$messages"; then
+              echo "Job $job never got a runner; re-running the failed jobs of run $RUN_ID."
+              gh run rerun "$RUN_ID" --failed --repo "$REPO"
+              exit 0
+            fi
+          done
+          echo "No runner-acquisition failures in run $RUN_ID; nothing to retry."
