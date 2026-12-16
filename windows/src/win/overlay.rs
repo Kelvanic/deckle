@@ -272,6 +272,9 @@ fn paint(hwnd: HWND, bounds: Bounds, tile: &Tile, alpha: u8) -> bool {
         let mut bits = null_mut();
         let bitmap = CreateDIBSection(screen, &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
         if bitmap.is_null() || bits.is_null() {
+            if !bitmap.is_null() {
+                DeleteObject(bitmap);
+            }
             ReleaseDC(null_mut(), screen);
             return false;
         }

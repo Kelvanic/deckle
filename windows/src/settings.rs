@@ -30,6 +30,8 @@ pub fn clamp_intensity(value: f64) -> Option<f64> {
 impl Settings {
     pub fn parse(text: &str) -> Self {
         let mut settings = Self::default();
+        // Notepad's "UTF-8 with BOM" would otherwise glue the mark to the first key.
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         for line in text.lines() {
             let line = line.trim();
             if line.starts_with('#') {
@@ -107,6 +109,13 @@ mod tests {
         assert_eq!(settings.paper_id, "espresso");
         assert!(!settings.enabled);
         assert_eq!(Settings::parse("intensity=0.01").intensity, MIN_INTENSITY);
+    }
+
+    #[test]
+    fn reads_the_first_key_after_a_byte_order_mark() {
+        let settings = Settings::parse("\u{feff}enabled=false\npaper=espresso\n");
+        assert!(!settings.enabled);
+        assert_eq!(settings.paper_id, "espresso");
     }
 
     #[test]
