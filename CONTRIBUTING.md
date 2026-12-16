@@ -32,7 +32,7 @@ No third-party dependencies — Swift and Apple frameworks, built with SwiftPM. 
 
 ## Releases
 
-The maintainer tags `vX.Y.Z`; CI then runs the tests, builds a universal DMG, signs it with a Developer ID, notarizes and staples it, and publishes it with a SHA-256 checksum. The app notices the new release and offers **Update** in the menu, or installs it automatically if the user turned that on.
+The maintainer tags `vX.Y.Z`; CI then runs the tests, builds a universal DMG, signs it with a Developer ID, notarizes and staples it, and publishes it with a SHA-256 checksum. The unsigned Windows preview executable is added to the same release. The app notices the new release and offers **Update** in the menu, or installs it automatically if the user turned that on.
 
 ## License
 

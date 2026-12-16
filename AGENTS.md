@@ -178,6 +178,6 @@ Releases are tag-driven through `.github/workflows/release.yml`.
 3. Commit the version bump.
 4. Create an annotated `vX.Y.Z` tag with message `Deckle X.Y.Z`.
 5. Push the commit and tag.
-6. Verify the workflow builds the universal DMG, signs, notarizes, staples, generates the checksum, and publishes both assets. Signing and notarization run only when the Developer ID secrets are configured; without them the workflow publishes an ad-hoc build, which the in-app updater refuses to install.
+6. Verify the workflow builds the universal DMG, signs, notarizes, staples, generates the checksum, and publishes both assets. Signing and notarization run only when the Developer ID secrets are configured; without them the workflow publishes an ad-hoc build, which the in-app updater refuses to install. A second job then builds the unsigned Windows preview and uploads `Deckle-X.Y.Z-windows-x64.exe` with its checksum to the same release.
 
 Never move an already published release tag. If a tag-triggered workflow fails before publishing assets, choose explicitly between correcting the unpublished tag and issuing a new patch version.
