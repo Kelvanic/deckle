@@ -195,7 +195,6 @@ screen geometry, and live overlay behavior in the bundled app.
 - [Battery auto-disable & Low Power Mode awareness](https://github.com/Kelvanic/deckle/issues/17)
 - [Built-in sunrise/sunset scheduling](https://github.com/Kelvanic/deckle/issues/19) (today: use a Shortcuts automation or cron with `deckle://on`)
 - [Custom snooze durations](https://github.com/Kelvanic/deckle/issues/18)
-- [Localization](https://github.com/Kelvanic/deckle/issues/14)
 
 ## Contributing
 
