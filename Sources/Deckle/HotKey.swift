@@ -20,10 +20,11 @@ enum HotKey {
         InstallEventHandler(GetApplicationEventTarget(), { _, _, _ -> OSStatus in
             DispatchQueue.main.async {
                 let state = AppState.shared
-                if state.shouldShowOverlay {
+                if state.shouldShowOverlay && !state.isPowerPaused {
                     state.isEnabled = false
                 } else {
                     state.cancelSnooze()
+                    state.resumeFromPowerPause()
                     state.isEnabled = true
                 }
             }

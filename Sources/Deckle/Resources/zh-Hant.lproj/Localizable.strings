@@ -209,8 +209,12 @@
 "Paper missing" = "紙張無法使用";
 "Parchment Grain" = "羊皮紙紋";
 "Pattern Load" = "紋理顯著度";
+"Pause in Low Power Mode" = "低耗電模式時暫停";
+"Pause on battery power" = "使用電池供電時暫停";
 "Pause paper" = "暫停濾鏡";
 "Paused" = "已暫停";
+"Paused in Low Power Mode" = "低耗電模式已暫停";
+"Paused on battery" = "使用電池時已暫停";
 "Pet mood" = "寵物心情";
 "Pet size" = "寵物大小";
 "Pets" = "寵物";

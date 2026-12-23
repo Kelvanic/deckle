@@ -209,8 +209,12 @@
 "Paper missing" = "Papel ausente";
 "Parchment Grain" = "Textura de pergaminho";
 "Pattern Load" = "Densidade do padrão";
+"Pause in Low Power Mode" = "Pausar no Modo Pouca Energia";
+"Pause on battery power" = "Pausar usando a bateria";
 "Pause paper" = "Pausar filtro";
 "Paused" = "Pausado";
+"Paused in Low Power Mode" = "Pausado no Modo Pouca Energia";
+"Paused on battery" = "Pausado na bateria";
 "Pet mood" = "Humor do mascote";
 "Pet size" = "Tamanho do mascote";
 "Pets" = "Mascotes";

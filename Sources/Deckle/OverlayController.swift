@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import IOKit.ps
 
 /// Owns one OverlayWindow per display and keeps them in sync with AppState
 /// and with display configuration changes (plug/unplug, resolution change).
@@ -10,6 +11,7 @@ final class OverlayController {
     private var windows: [CGDirectDisplayID: OverlayWindow] = [:]
     private var cancellables: Set<AnyCancellable> = []
     private var frontmostBundleID: String?
+    private var powerSourceRunLoopSource: CFRunLoopSource?
 
     private init() {}
 
@@ -44,6 +46,30 @@ final class OverlayController {
             Task { @MainActor [weak self] in self?.refresh() }
         }
 
+        // Event-driven Low Power Mode and battery state: zero polling.
+        AppState.shared.isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        AppState.shared.isOnBattery = Self.detectBatteryPower()
+        NotificationCenter.default.addObserver(
+            forName: Notification.Name.NSProcessInfoPowerStateDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            Task { @MainActor [weak self] in
+                AppState.shared.isLowPowerMode = lowPower
+                self?.refresh()
+            }
+        }
+        if powerSourceRunLoopSource == nil,
+           let source = IOPSNotificationCreateRunLoopSource({ _ in
+               Task { @MainActor in
+                   OverlayController.shared.handlePowerSourceChange()
+               }
+           }, nil)?.takeRetainedValue() {
+            powerSourceRunLoopSource = source
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        }
+
         // Event-driven per-app rules: no polling, we only hear about
         // activations. The listener is always on (cheap) so switching the
         // rule mode takes effect without restructuring observers.
@@ -62,6 +88,22 @@ final class OverlayController {
         }
 
         refresh()
+    }
+
+    private func handlePowerSourceChange() {
+        let onBattery = Self.detectBatteryPower()
+        guard onBattery != AppState.shared.isOnBattery else { return }
+        AppState.shared.isOnBattery = onBattery
+        refresh()
+    }
+
+    private static func detectBatteryPower() -> Bool {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let rawType = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue()
+        else {
+            return false
+        }
+        return (rawType as String) == kIOPSBatteryPowerValue
     }
 
     func refresh() {
