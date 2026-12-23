@@ -117,8 +117,23 @@ struct QuickControlsView: View {
 
     // MARK: - Grain Controls
 
+    private var grainScaleBinding: Binding<Double> {
+        Binding(
+            get: { state.effectiveGrainAdjustments.scale },
+            set: { state.adjustDisplayedSettings(grainScale: $0) }
+        )
+    }
+
+    private var grainStrengthBinding: Binding<Double> {
+        Binding(
+            get: { state.effectiveGrainAdjustments.strength },
+            set: { state.adjustDisplayedSettings(grainStrength: $0) }
+        )
+    }
+
     private var grainControls: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let displayedStrength = state.effectiveGrainAdjustments.strength
+        return VStack(alignment: .leading, spacing: 12) {
             // Scale Segmented Picker
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
@@ -132,7 +147,7 @@ struct QuickControlsView: View {
 
                 StudioSegmentedPicker(options: [
                     (L("Fine"), 0.5), (L("Normal"), 1.0), (L("Coarse"), 2.0), (L("Grainy"), 4.0)
-                ], selection: $state.grainScale)
+                ], selection: grainScaleBinding)
                 .accessibilityLabel(L("Grain scale"))
             }
 
@@ -144,7 +159,7 @@ struct QuickControlsView: View {
                     Text(L("Grain Visibility"))
                         .font(.system(size: 12, weight: .semibold))
                     Spacer()
-                    Text("\(Int(state.grainStrength * 100))%")
+                    Text("\(Int(displayedStrength * 100))%")
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 6)
@@ -153,22 +168,23 @@ struct QuickControlsView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
 
-                Slider(value: $state.grainStrength, in: 0.25...2.0)
+                Slider(value: grainStrengthBinding, in: 0.25...2.0)
                     .tint(StudioStyle.rust)
                     .accessibilityLabel(L("Grain visibility"))
-                    .accessibilityValue(LF("%@ percent", String(Int(state.grainStrength * 100))))
+                    .accessibilityValue(LF("%@ percent", String(Int(displayedStrength * 100))))
             }
         }
         .disabled(!state.isEnabled)
     }
 
     private var grainScaleLabel: String {
-        switch state.grainScale {
+        let scale = state.effectiveGrainAdjustments.scale
+        switch scale {
         case 0.5: return L("0.5× (Fine)")
         case 1.0: return L("1.0× (Standard)")
         case 2.0: return L("2.0× (Coarse)")
         case 4.0: return L("4.0× (Heavy)")
-        default: return String(format: "%.1f×", state.grainScale)
+        default: return String(format: "%.1f×", scale)
         }
     }
 
@@ -327,8 +343,91 @@ struct QuickControlsView: View {
                         .foregroundStyle(.tertiary)
                 }
             }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("App setups"))
+                    .font(.system(size: 11, weight: .semibold))
+
+                if state.appDeskBindings.isEmpty {
+                    Text(L("Automatically switch desk setup when a chosen app is active."))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 4) {
+                            ForEach(state.appDeskBindings) { binding in
+                                HStack(spacing: 6) {
+                                    Text(binding.appName)
+                                        .font(.system(size: 11))
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                    Spacer(minLength: 4)
+                                    Picker("", selection: appSetupBinding(for: binding)) {
+                                        ForEach(state.deskSetups) { setup in
+                                            Text(setup.displayName).tag(setup.id)
+                                        }
+                                    }
+                                    .labelsHidden()
+                                    .pickerStyle(.menu)
+                                    .controlSize(.small)
+                                    .frame(maxWidth: 110)
+
+                                    Button {
+                                        state.setAppDeskBinding(bundleID: binding.bundleID, appName: binding.appName, setupID: nil)
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundStyle(.tertiary)
+                                            .font(.system(size: 12))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(LF("Remove %@", binding.appName))
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.primary.opacity(0.04))
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 100)
+                }
+
+                Button(L("Add App Setup…")) { addAppDeskBinding() }
+                    .controlSize(.small)
+                    .disabled(state.deskSetups.isEmpty)
+            }
         }
         .disabled(!state.isEnabled)
+    }
+
+    private func appSetupBinding(for entry: AppState.AppDeskBinding) -> Binding<UUID> {
+        Binding(
+            get: { entry.setupID },
+            set: { newSetupID in
+                state.setAppDeskBinding(bundleID: entry.bundleID, appName: entry.appName, setupID: newSetupID)
+            }
+        )
+    }
+
+    private func addAppDeskBinding() {
+        guard let defaultSetup = state.deskSetups.first else { return }
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = true
+        panel.message = L("Choose apps to pair with a desk setup")
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { continue }
+            let name = (bundle.infoDictionary?["CFBundleDisplayName"] as? String)
+                ?? (bundle.infoDictionary?["CFBundleName"] as? String)
+                ?? url.deletingPathExtension().lastPathComponent
+            if !state.appDeskBindings.contains(where: { $0.bundleID == id }) {
+                state.setAppDeskBinding(bundleID: id, appName: name, setupID: defaultSetup.id)
+            }
+        }
     }
 
     private func addRuleApp() {

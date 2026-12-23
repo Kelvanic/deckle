@@ -18,14 +18,17 @@
 "A new version is ready to install." = "Uma nova versão está pronta para instalação.";
 "A softer\nside of screen." = "Uma tela\nmais suave.";
 "Active Displays" = "Telas ativas";
+"Add App Setup…" = "Adicionar setup de app…";
 "Add App…" = "Adicionar aplicativo…";
 "Age-warmed amber grain" = "Textura âmbar envelhecida";
 "All" = "Todos";
 "App Rules" = "Regras de apps";
+"App setups" = "Setups por app";
 "Appearance & contrast" = "Aparência e contraste";
 "Apply %@: paper, intensity, grain and matte" = "Aplicar %@: papel, intensidade, granulação e acabamento fosco";
 "Artist Canvas" = "Tela de artista";
 "At home on your Mac." = "Deckle do seu jeito.";
+"Automatically switch desk setup when a chosen app is active." = "Alterna automaticamente o setup da mesa quando um app escolhido está ativo.";
 "Back to paper" = "Voltar ao filtro";
 "Balanced" = "Equilibrado";
 "Balanced gray, fine quiet grain" = "Cinza equilibrado com granulação fina e discreta";
@@ -45,6 +48,7 @@
 "Checking…" = "Verificando…";
 "Choose .decklepaper.json files" = "Selecione arquivos .decklepaper.json";
 "Choose apps for the rule list" = "Selecione os apps para a lista de regras";
+"Choose apps to pair with a desk setup" = "Escolha apps para associar a um setup";
 "Choose which screens get the paper treatment." = "Escolha as telas para aplicar o filtro.";
 "Classic warm laid stock" = "Papel vergê clássico em tons quentes";
 "Clear" = "Limpar";
@@ -291,6 +295,7 @@
 "Update download looked wrong; not installing" = "Arquivo de atualização inválido. Instalação cancelada.";
 "Update failed — %@" = "Falha na atualização — %@";
 "Update issue" = "Problema de atualização";
+"Using %@ for %@" = "Usando %@ para %@";
 "Veil Alpha" = "Opacidade do véu";
 "Waiting" = "Aguardando";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "Passeia pela parte inferior da tela, senta, se limpa, olha ao redor, cochila, salta e persegue o rabo.";

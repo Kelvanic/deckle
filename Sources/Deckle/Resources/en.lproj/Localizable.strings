@@ -18,14 +18,17 @@
 "A new version is ready to install." = "A new version is ready to install.";
 "A softer\nside of screen." = "A softer\nside of screen.";
 "Active Displays" = "Active Displays";
+"Add App Setup…" = "Add App Setup…";
 "Add App…" = "Add App…";
 "Age-warmed amber grain" = "Age-warmed amber grain";
 "All" = "All";
 "App Rules" = "App Rules";
+"App setups" = "App setups";
 "Appearance & contrast" = "Appearance & contrast";
 "Apply %@: paper, intensity, grain and matte" = "Apply %@: paper, intensity, grain and matte";
 "Artist Canvas" = "Artist Canvas";
 "At home on your Mac." = "At home on your Mac.";
+"Automatically switch desk setup when a chosen app is active." = "Automatically switch desk setup when a chosen app is active.";
 "Back to paper" = "Back to paper";
 "Balanced" = "Balanced";
 "Balanced gray, fine quiet grain" = "Balanced gray, fine quiet grain";
@@ -45,6 +48,7 @@
 "Checking…" = "Checking…";
 "Choose .decklepaper.json files" = "Choose .decklepaper.json files";
 "Choose apps for the rule list" = "Choose apps for the rule list";
+"Choose apps to pair with a desk setup" = "Choose apps to pair with a desk setup";
 "Choose which screens get the paper treatment." = "Choose which screens get the paper treatment.";
 "Classic warm laid stock" = "Classic warm laid stock";
 "Clear" = "Clear";
@@ -291,6 +295,7 @@
 "Update download looked wrong; not installing" = "Update download looked wrong; not installing";
 "Update failed — %@" = "Update failed — %@";
 "Update issue" = "Update issue";
+"Using %@ for %@" = "Using %@ for %@";
 "Veil Alpha" = "Veil Alpha";
 "Waiting" = "Waiting";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail.";

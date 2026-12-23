@@ -18,14 +18,17 @@
 "A new version is ready to install." = "새 버전을 설치할 준비가 되었습니다.";
 "A softer\nside of screen." = "화면을 더\n부드럽게.";
 "Active Displays" = "연결된 디스플레이";
+"Add App Setup…" = "앱 설정 추가…";
 "Add App…" = "앱 추가…";
 "Age-warmed amber grain" = "세월이 느껴지는 호박빛 질감";
 "All" = "모두";
 "App Rules" = "앱 규칙";
+"App setups" = "앱별 설정";
 "Appearance & contrast" = "외관 및 대비";
 "Apply %@: paper, intensity, grain and matte" = "%@ 적용: 종이, 필터 강도, 입자, 무광 효과";
 "Artist Canvas" = "아티스트 캔버스";
 "At home on your Mac." = "Deckle을 내 취향에 맞게.";
+"Automatically switch desk setup when a chosen app is active." = "선택한 앱이 활성 상태일 때 데스크 설정을 자동으로 전환합니다.";
 "Back to paper" = "필터로 돌아가기";
 "Balanced" = "균형 잡힌";
 "Balanced gray, fine quiet grain" = "차분한 회색과 은은한 미세 입자";
@@ -45,6 +48,7 @@
 "Checking…" = "확인 중…";
 "Choose .decklepaper.json files" = ".decklepaper.json 파일 선택";
 "Choose apps for the rule list" = "규칙에 추가할 앱 선택";
+"Choose apps to pair with a desk setup" = "데스크 설정과 연결할 앱 선택";
 "Choose which screens get the paper treatment." = "종이 필터를 적용할 디스플레이를 선택하세요.";
 "Classic warm laid stock" = "따뜻한 색감의 전통 발무늬 종이";
 "Clear" = "지우기";
@@ -291,6 +295,7 @@
 "Update download looked wrong; not installing" = "업데이트 파일에 문제가 있어 설치를 중단했습니다.";
 "Update failed — %@" = "업데이트 실패 — %@";
 "Update issue" = "업데이트 문제";
+"Using %@ for %@" = "%@ 사용 중 (%@)";
 "Veil Alpha" = "바탕색 불투명도";
 "Waiting" = "대기 중";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "화면 하단을 돌아다닙니다. 앉고, 손질하고, 주위를 둘러보고, 낮잠을 자고, 뛰고, 꼬리를 쫓습니다.";

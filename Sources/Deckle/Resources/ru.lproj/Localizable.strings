@@ -18,14 +18,17 @@
 "A new version is ready to install." = "Новая версия готова к установке.";
 "A softer\nside of screen." = "Экран\nмягче.";
 "Active Displays" = "Активные экраны";
+"Add App Setup…" = "Добавить профиль приложения…";
 "Add App…" = "Добавить приложение…";
 "Age-warmed amber grain" = "Состаренная янтарная фактура";
 "All" = "Все";
 "App Rules" = "Правила";
+"App setups" = "Профили приложений";
 "Appearance & contrast" = "Внешний вид и контраст";
 "Apply %@: paper, intensity, grain and matte" = "Применить %@: бумага, сила фильтра, зернистость и матовый эффект";
 "Artist Canvas" = "Холст художника";
 "At home on your Mac." = "Deckle по вашему вкусу.";
+"Automatically switch desk setup when a chosen app is active." = "Автоматически переключает профиль стола, когда активно выбранное приложение.";
 "Back to paper" = "Вернуть фильтр";
 "Balanced" = "Сбалансированный";
 "Balanced gray, fine quiet grain" = "Спокойный серый с мелкой ненавязчивой фактурой";
@@ -45,6 +48,7 @@
 "Checking…" = "Проверка…";
 "Choose .decklepaper.json files" = "Выберите файлы .decklepaper.json";
 "Choose apps for the rule list" = "Выберите приложения для списка правил";
+"Choose apps to pair with a desk setup" = "Выберите приложения для привязки к профилю";
 "Choose which screens get the paper treatment." = "Выберите экраны для бумажного фильтра.";
 "Classic warm laid stock" = "Классическая бумага верже тёплого оттенка";
 "Clear" = "Очистить";
@@ -291,6 +295,7 @@
 "Update download looked wrong; not installing" = "Некорректный файл обновления. Установка отменена.";
 "Update failed — %@" = "Ошибка обновления — %@";
 "Update issue" = "Проблема с обновлением";
+"Using %@ for %@" = "%@ для %@";
 "Veil Alpha" = "Непрозрачность слоя";
 "Waiting" = "Ожидание";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "Гуляет внизу экрана, сидит, умывается, оглядывается, дремлет, прыгает и гоняется за хвостом.";

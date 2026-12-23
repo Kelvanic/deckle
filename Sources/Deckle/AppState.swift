@@ -20,11 +20,17 @@ final class AppState: ObservableObject {
 
     /// Overall overlay opacity (drives the overlay windows' alphaValue).
     @Published var intensity: Double {
-        didSet { defaults.set(intensity, forKey: Keys.intensity) }
+        didSet {
+            defaults.set(intensity, forKey: Keys.intensity)
+            noteManualSettingChange()
+        }
     }
 
     @Published var textureID: String {
-        didSet { defaults.set(textureID, forKey: Keys.texture) }
+        didSet {
+            defaults.set(textureID, forKey: Keys.texture)
+            noteManualSettingChange()
+        }
     }
 
     /// While set to a future date, the overlay hides even if isEnabled.
@@ -101,17 +107,26 @@ final class AppState: ObservableObject {
 
     /// Grain size multiplier (0.5 fine … 4 grainy), applied to every texture.
     @Published var grainScale: Double {
-        didSet { defaults.set(grainScale, forKey: Keys.grainScale) }
+        didSet {
+            defaults.set(grainScale, forKey: Keys.grainScale)
+            noteManualSettingChange()
+        }
     }
 
     /// Grain visibility multiplier (0.25 … 2), applied to every texture.
     @Published var grainStrength: Double {
-        didSet { defaults.set(grainStrength, forKey: Keys.grainStrength) }
+        didSet {
+            defaults.set(grainStrength, forKey: Keys.grainStrength)
+            noteManualSettingChange()
+        }
     }
 
     /// Matte finish strength: neutralizes bright highlights without adding visible grain.
     @Published var matteStrength: Double {
-        didSet { defaults.set(matteStrength, forKey: Keys.matteStrength) }
+        didSet {
+            defaults.set(matteStrength, forKey: Keys.matteStrength)
+            noteManualSettingChange()
+        }
     }
 
     var grainAdjustments: TextureRenderer.GrainAdjustments {
@@ -133,7 +148,10 @@ final class AppState: ObservableObject {
     /// Whether the overlay shows everywhere, everywhere except listed apps,
     /// or only while a listed app is frontmost.
     @Published var appRuleMode: AppRuleMode {
-        didSet { defaults.set(appRuleMode.rawValue, forKey: Keys.appRuleMode) }
+        didSet {
+            defaults.set(appRuleMode.rawValue, forKey: Keys.appRuleMode)
+            refreshActiveAppSetup()
+        }
     }
 
     @Published var ruleApps: [RuleApp] {
@@ -141,6 +159,7 @@ final class AppState: ObservableObject {
             if let data = try? JSONEncoder().encode(ruleApps) {
                 defaults.set(data, forKey: Keys.ruleApps)
             }
+            refreshActiveAppSetup()
         }
     }
 
@@ -169,6 +188,7 @@ final class AppState: ObservableObject {
                TexturePreset.all.first(where: { $0.id == textureID }) == nil {
                 textureID = TexturePreset.all[0].id
             }
+            refreshActiveAppSetup()
         }
     }
 
@@ -217,7 +237,146 @@ final class AppState: ObservableObject {
             if let data = try? JSONEncoder().encode(deskSetups) {
                 defaults.set(data, forKey: Keys.deskSetups)
             }
+            let validIDs = Set(deskSetups.map(\.id))
+            let pruned = appDeskBindings.filter { validIDs.contains($0.setupID) }
+            if pruned.count != appDeskBindings.count {
+                appDeskBindings = pruned
+            }
+            refreshActiveAppSetup()
         }
+    }
+
+    struct AppDeskBinding: Codable, Equatable, Identifiable {
+        var bundleID: String
+        var appName: String
+        var setupID: UUID
+        var id: String { bundleID }
+    }
+
+    /// Per-app desk setup bindings applied as a transient overlay override when
+    /// a listed app is frontmost. Never mutates saved paper/finish preferences.
+    @Published var appDeskBindings: [AppDeskBinding] {
+        didSet {
+            if let data = try? JSONEncoder().encode(appDeskBindings) {
+                defaults.set(data, forKey: Keys.appDeskBindings)
+            }
+            refreshActiveAppSetup()
+        }
+    }
+
+    /// Transient per-app desk setup override currently shown on screen,
+    /// including any slider adjustments. Never persisted to `UserDefaults`;
+    /// cleared when leaving the bound app or when suspended by choosing a
+    /// different paper or setup.
+    @Published private(set) var activeAppSetup: DeskSetup?
+
+    /// The app and saved setup `activeAppSetup` was loaded from. While these
+    /// are unchanged, refreshes keep the temporary slider adjustments.
+    private var activeAppSource: (bundleID: String, setup: DeskSetup)?
+
+    /// Last non-Deckle frontmost app, so opening Deckle's own UI does not count
+    /// as leaving a bound app.
+    private(set) var activeAppBundleID: String?
+
+    /// Bound app whose override was suspended by a manual change; clears only
+    /// when switching to a different non-Deckle app.
+    private(set) var suspendedAppBundleID: String?
+
+    /// Internal guard so programmatic base-setting updates (e.g. appearance
+    /// changes) do not count as a manual user change that suspends an active
+    /// per-app override.
+    var isApplyingInternalSetup = false
+
+    /// Active per-app binding corresponding to `activeAppSetup`, for menu status display.
+    var activeAppBinding: AppDeskBinding? {
+        guard activeAppSetup != nil, let bundleID = activeAppBundleID else { return nil }
+        return appDeskBindings.first { $0.bundleID == bundleID }
+    }
+
+    /// Applies an intensity or finish edit from the menu. While an app setup is
+    /// on screen the edit adjusts only that override and lasts until the user
+    /// leaves the app; otherwise, or during a Paper Mill preview, it is saved.
+    func adjustDisplayedSettings(
+        intensity newIntensity: Double? = nil,
+        grainScale newGrainScale: Double? = nil,
+        grainStrength newGrainStrength: Double? = nil,
+        matteStrength newMatteStrength: Double? = nil
+    ) {
+        if previewPaper == nil, var adjusted = activeAppSetup {
+            if let newIntensity { adjusted.intensity = newIntensity }
+            if let newGrainScale { adjusted.grainScale = newGrainScale }
+            if let newGrainStrength { adjusted.grainStrength = newGrainStrength }
+            if let newMatteStrength { adjusted.matteStrength = newMatteStrength }
+            activeAppSetup = adjusted
+        } else {
+            if let newIntensity { intensity = newIntensity }
+            if let newGrainScale { grainScale = newGrainScale }
+            if let newGrainStrength { grainStrength = newGrainStrength }
+            if let newMatteStrength { matteStrength = newMatteStrength }
+        }
+    }
+
+    func setAppDeskBinding(bundleID: String, appName: String, setupID: UUID?) {
+        guard let setupID else {
+            appDeskBindings.removeAll { $0.bundleID == bundleID }
+            if suspendedAppBundleID == bundleID { suspendedAppBundleID = nil }
+            return
+        }
+        if let index = appDeskBindings.firstIndex(where: { $0.bundleID == bundleID }) {
+            appDeskBindings[index].appName = appName
+            appDeskBindings[index].setupID = setupID
+        } else {
+            appDeskBindings.append(AppDeskBinding(bundleID: bundleID, appName: appName, setupID: setupID))
+        }
+        if activeAppBundleID == bundleID {
+            suspendedAppBundleID = nil
+            refreshActiveAppSetup()
+        }
+    }
+
+    /// Updates the active per-app override for the frontmost application.
+    /// Activating Deckle itself never counts as leaving the current app.
+    func updateFrontmostApp(_ bundleID: String?, selfBundleID: String? = Bundle.main.bundleIdentifier) {
+        if let bundleID, let selfBundleID, bundleID == selfBundleID {
+            return
+        }
+        if bundleID != activeAppBundleID {
+            if suspendedAppBundleID != nil, bundleID != suspendedAppBundleID {
+                suspendedAppBundleID = nil
+            }
+            activeAppBundleID = bundleID
+        }
+        refreshActiveAppSetup()
+    }
+
+    private func noteManualSettingChange() {
+        guard !isApplyingInternalSetup else { return }
+        if activeAppSetup != nil, let bundleID = activeAppBundleID {
+            suspendedAppBundleID = bundleID
+            clearActiveAppSetup()
+        }
+    }
+
+    private func clearActiveAppSetup() {
+        activeAppSource = nil
+        if activeAppSetup != nil { activeAppSetup = nil }
+    }
+
+    private func refreshActiveAppSetup() {
+        guard let bundleID = activeAppBundleID,
+              bundleID != suspendedAppBundleID,
+              appRuleAllows(frontmost: bundleID),
+              let binding = appDeskBindings.first(where: { $0.bundleID == bundleID }),
+              let setup = deskSetups.first(where: { $0.id == binding.setupID }),
+              setup.hasValidSettings,
+              paperExists(id: setup.textureID)
+        else {
+            clearActiveAppSetup()
+            return
+        }
+        if let source = activeAppSource, source.bundleID == bundleID, source.setup == setup { return }
+        activeAppSource = (bundleID, setup)
+        activeAppSetup = setup
     }
 
     func paperExists(id: String) -> Bool {
@@ -228,6 +387,11 @@ final class AppState: ObservableObject {
         textureID == setup.textureID && abs(intensity - setup.intensity) < 0.00001
             && grainScale == setup.grainScale && abs(grainStrength - setup.grainStrength) < 0.00001
             && abs(matteStrength - setup.matteStrength) < 0.00001
+    }
+
+    /// Whether the desk shows `setup`, including through an active app setup.
+    func isDisplaying(_ setup: DeskSetup) -> Bool {
+        activeAppSetup?.hasSameSettings(as: setup) ?? matches(setup)
     }
 
     @discardableResult
@@ -248,10 +412,13 @@ final class AppState: ObservableObject {
     func saveDeskSetup(name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, deskSetups.count < 8, previewPaper == nil else { return false }
-        let setup = DeskSetup(name: String(trimmed.prefix(32)), textureID: textureID,
-                              intensity: intensity, grainScale: grainScale, grainStrength: grainStrength,
-                              matteStrength: matteStrength)
-        guard setup.hasValidSettings, paperExists(id: textureID) else { return false }
+        // Save what the menu and screen show, including an active app setup.
+        let finish = effectiveGrainAdjustments
+        let setup = DeskSetup(name: String(trimmed.prefix(32)),
+                              textureID: activeAppSetup?.textureID ?? textureID,
+                              intensity: effectiveIntensity, grainScale: finish.scale,
+                              grainStrength: finish.strength, matteStrength: finish.matte)
+        guard setup.hasValidSettings, paperExists(id: setup.textureID) else { return false }
         deskSetups.append(setup)
         return true
     }
@@ -276,18 +443,48 @@ final class AppState: ObservableObject {
                     && powerPolicyAllows(lowPowerMode: lowPowerMode, onBattery: onBattery)))
     }
 
-    var texture: TexturePreset {
-        if let custom = customPapers.first(where: { $0.id == textureID }) {
+    func preset(for id: String) -> TexturePreset {
+        if let custom = customPapers.first(where: { $0.id == id }) {
             return TexturePreset(custom: custom)
         }
-        return TexturePreset.preset(id: textureID)
+        return TexturePreset.preset(id: id)
     }
 
-    /// What the overlay windows should render right now: a live Paper Mill
-    /// draft when one is being previewed, otherwise the selected texture.
+    var texture: TexturePreset { preset(for: textureID) }
+
+    /// The paper shown on the main desk card: matches an active per-app setup
+    /// override when one is on screen, without showing unsaved Paper Mill drafts.
+    var displayedTexture: TexturePreset {
+        if let activeAppSetup, paperExists(id: activeAppSetup.textureID) {
+            return preset(for: activeAppSetup.textureID)
+        }
+        return texture
+    }
+
+    /// What the overlay windows should render right now. Priority:
+    /// Paper Mill preview > active per-app setup > saved selection.
     var effectiveTexture: TexturePreset {
         if let previewPaper { return TexturePreset(custom: previewPaper) }
+        if let activeAppSetup, paperExists(id: activeAppSetup.textureID) {
+            return preset(for: activeAppSetup.textureID)
+        }
         return texture
+    }
+
+    var effectiveIntensity: Double {
+        if previewPaper != nil { return intensity }
+        if let activeAppSetup { return activeAppSetup.intensity }
+        return intensity
+    }
+
+    var effectiveGrainAdjustments: TextureRenderer.GrainAdjustments {
+        if previewPaper != nil { return grainAdjustments }
+        if let activeAppSetup {
+            return .init(scale: activeAppSetup.grainScale,
+                         strength: activeAppSetup.grainStrength,
+                         matte: activeAppSetup.matteStrength)
+        }
+        return grainAdjustments
     }
 
     var isSnoozed: Bool {
@@ -322,6 +519,7 @@ final class AppState: ObservableObject {
         static let ruleApps = "ruleApps"
         static let customPapers = "customPapers"
         static let deskSetups = "deskSetups"
+        static let appDeskBindings = "appDeskBindings"
         static let petsEnabled = "petsEnabled"
         static let petKind = "petKind"
         static let petMood = "petMood"
@@ -353,8 +551,12 @@ final class AppState: ObservableObject {
         petsEnabled = defaults.bool(forKey: Keys.petsEnabled)
         petDisplayID = defaults.string(forKey: Keys.petDisplay)
         customPapers = Self.loadCustomPapers(defaults: defaults)
-        deskSetups = Self.loadList(DeskSetup.self, key: Keys.deskSetups, defaults: defaults)
+        let loadedSetups = Self.loadList(DeskSetup.self, key: Keys.deskSetups, defaults: defaults)
             .map { Array($0.filter(\.hasValidSettings).prefix(8)) } ?? DeskSetup.starters
+        deskSetups = loadedSetups
+        let validSetupIDs = Set(loadedSetups.map(\.id))
+        let loadedBindings = Self.loadList(AppDeskBinding.self, key: Keys.appDeskBindings, defaults: defaults) ?? []
+        appDeskBindings = loadedBindings.filter { validSetupIDs.contains($0.setupID) }
 
         // Recover older preferences written by non-finite automation input.
         intensity = intensity.isFinite ? min(max(intensity, 0.05), 0.45) : 0.22
