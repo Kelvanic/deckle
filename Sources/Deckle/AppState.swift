@@ -448,6 +448,9 @@ final class AppState: ObservableObject {
 
     private func noteManualSettingChange() {
         guard !isApplyingInternalSetup else { return }
+        if previewPaper == nil, let currentAppearance {
+            lastAppliedAppearance = currentAppearance
+        }
         if activeAppSetup != nil, let bundleID = activeAppBundleID {
             suspendedAppBundleID = bundleID
             activeAppSetup = nil

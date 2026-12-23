@@ -126,6 +126,47 @@ final class AppearancePairingTests: XCTestCase {
     }
 
     @MainActor
+    func testManualChangeWhileSnoozedOrPausedSupersedesPendingAppearance() throws {
+        let suite = "DeckleAppearanceManualSupersedeTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let state = AppState(defaults: defaults)
+        let lightSetup = DeskSetup(name: "Day", textureID: "book-cream", intensity: 0.20, grainScale: 1, grainStrength: 1)
+        let darkSetup = DeskSetup(name: "Night", textureID: "evening-shade", intensity: 0.30, grainScale: 2, grainStrength: 1.25)
+        state.deskSetups = [lightSetup, darkSetup]
+        state.lightModeSetupID = lightSetup.id
+        state.darkModeSetupID = darkSetup.id
+
+        // Start in Light mode.
+        XCTAssertTrue(state.handleSystemAppearance(.light))
+        XCTAssertTrue(state.matches(lightSetup))
+
+        // Snooze -> switch to Dark -> pick recycled-kraft -> resume -> stays recycled-kraft.
+        state.snooze(minutes: 30)
+        XCTAssertFalse(state.handleSystemAppearance(.dark))
+        state.textureID = "recycled-kraft"
+        state.cancelSnooze()
+        XCTAssertEqual(state.textureID, "recycled-kraft")
+        XCTAssertEqual(state.lastAppliedAppearance, .dark)
+
+        // Pause -> switch to Light -> tweak intensity/matte -> resume -> keeps manual finish.
+        state.isEnabled = false
+        XCTAssertFalse(state.handleSystemAppearance(.light))
+        state.intensity = 0.33
+        state.matteStrength = 0.40
+        state.isEnabled = true
+        XCTAssertEqual(state.textureID, "recycled-kraft")
+        XCTAssertEqual(state.intensity, 0.33, accuracy: 0.00001)
+        XCTAssertEqual(state.matteStrength, 0.40, accuracy: 0.00001)
+        XCTAssertEqual(state.lastAppliedAppearance, .light)
+
+        // Subsequent Dark transition still applies the paired Dark setup.
+        XCTAssertTrue(state.handleSystemAppearance(.dark))
+        XCTAssertTrue(state.matches(darkSetup))
+    }
+
+    @MainActor
     func testPriorityOrderAppSetupBeatsAppearanceSetupBeatsManualChoice() throws {
         let suite = "DeckleAppearancePriorityTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
