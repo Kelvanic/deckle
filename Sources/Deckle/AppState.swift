@@ -282,6 +282,39 @@ final class AppState: ObservableObject {
     /// per-app override.
     var isApplyingInternalSetup = false
 
+    /// Active per-app binding corresponding to `activeAppSetup`, for menu status display.
+    var activeAppBinding: AppDeskBinding? {
+        guard activeAppSetup != nil, let bundleID = activeAppBundleID else { return nil }
+        return appDeskBindings.first { $0.bundleID == bundleID }
+    }
+
+    /// Starts a manual finish/intensity edit from the currently displayed app
+    /// setup (if active) so dragging a slider does not unexpectedly jump to a
+    /// different background paper. Saves the adjusted settings and suspends
+    /// the override until switching away from the bound app.
+    func adjustDisplayedSettings(
+        intensity newIntensity: Double? = nil,
+        grainScale newGrainScale: Double? = nil,
+        grainStrength newGrainStrength: Double? = nil,
+        matteStrength newMatteStrength: Double? = nil
+    ) {
+        if let active = activeAppSetup {
+            isApplyingInternalSetup = true
+            textureID = active.textureID
+            intensity = newIntensity ?? active.intensity
+            grainScale = newGrainScale ?? active.grainScale
+            grainStrength = newGrainStrength ?? active.grainStrength
+            matteStrength = newMatteStrength ?? active.matteStrength
+            isApplyingInternalSetup = false
+            noteManualSettingChange()
+        } else {
+            if let newIntensity { intensity = newIntensity }
+            if let newGrainScale { grainScale = newGrainScale }
+            if let newGrainStrength { grainStrength = newGrainStrength }
+            if let newMatteStrength { matteStrength = newMatteStrength }
+        }
+    }
+
     func setAppDeskBinding(bundleID: String, appName: String, setupID: UUID?) {
         guard let setupID else {
             appDeskBindings.removeAll { $0.bundleID == bundleID }
@@ -404,6 +437,15 @@ final class AppState: ObservableObject {
     }
 
     var texture: TexturePreset { preset(for: textureID) }
+
+    /// The paper shown on the main desk card: matches an active per-app setup
+    /// override when one is on screen, without showing unsaved Paper Mill drafts.
+    var displayedTexture: TexturePreset {
+        if let activeAppSetup, paperExists(id: activeAppSetup.textureID) {
+            return preset(for: activeAppSetup.textureID)
+        }
+        return texture
+    }
 
     /// What the overlay windows should render right now. Priority:
     /// Paper Mill preview > active per-app setup > saved selection.

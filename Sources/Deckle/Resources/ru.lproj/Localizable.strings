@@ -295,6 +295,7 @@
 "Update download looked wrong; not installing" = "Некорректный файл обновления. Установка отменена.";
 "Update failed — %@" = "Ошибка обновления — %@";
 "Update issue" = "Проблема с обновлением";
+"Using %@ for %@" = "%@ для %@";
 "Veil Alpha" = "Непрозрачность слоя";
 "Waiting" = "Ожидание";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "Гуляет внизу экрана, сидит, умывается, оглядывается, дремлет, прыгает и гоняется за хвостом.";

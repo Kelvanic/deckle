@@ -295,6 +295,7 @@
 "Update download looked wrong; not installing" = "更新下载文件异常，已停止安装";
 "Update failed — %@" = "更新失败 — %@";
 "Update issue" = "更新遇到问题";
+"Using %@ for %@" = "正在使用 %@（%@）";
 "Veil Alpha" = "底色不透明度";
 "Waiting" = "等待中";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "在屏幕底部漫步、坐下、梳毛、张望、打盹、扑跃，还会追逐自己的尾巴。";

@@ -165,12 +165,57 @@ final class AppDeskBindingsTests: XCTestCase {
         XCTAssertEqual(state.effectiveIntensity, 0.22, accuracy: 0.00001)
     }
 
+    @MainActor
+    func testDisplayedValuesAndSmoothSliderAdjustmentFromAppSetup() throws {
+        let suite = "DeckleAppDeskDisplayTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let deckleID = "app.deckle.Deckle"
+        let state = AppState(defaults: defaults)
+        state.textureID = "evening-shade"
+        state.intensity = 0.22
+        state.grainScale = 2.0
+        state.grainStrength = 1.5
+        state.matteStrength = 0.30
+
+        let write = DeskSetup(name: "Write", textureID: "clear-veil", intensity: 0.18,
+                              grainScale: 1.0, grainStrength: 1.0, matteStrength: 0.10)
+        state.deskSetups = [write]
+        state.setAppDeskBinding(bundleID: "com.apple.dt.Xcode", appName: "Xcode", setupID: write.id)
+
+        // While Xcode is active, displayed paper and values match the active app setup.
+        state.updateFrontmostApp("com.apple.dt.Xcode", selfBundleID: deckleID)
+        XCTAssertEqual(state.displayedTexture.id, "clear-veil")
+        XCTAssertEqual(state.activeAppBinding?.appName, "Xcode")
+        XCTAssertEqual(state.effectiveIntensity, 0.18, accuracy: 0.00001)
+        XCTAssertEqual(state.effectiveGrainAdjustments.matte, 0.10, accuracy: 0.00001)
+
+        // Moving the intensity slider starts from the displayed setup (clear-veil) rather than
+        // jumping unexpectedly back to evening-shade, saves the edit, and suspends the override.
+        state.adjustDisplayedSettings(intensity: 0.26)
+        XCTAssertNil(state.activeAppSetup)
+        XCTAssertEqual(state.textureID, "clear-veil")
+        XCTAssertEqual(state.displayedTexture.id, "clear-veil")
+        XCTAssertEqual(state.intensity, 0.26, accuracy: 0.00001)
+        XCTAssertEqual(state.matteStrength, 0.10, accuracy: 0.00001)
+        XCTAssertEqual(defaults.string(forKey: "textureID"), "clear-veil")
+        XCTAssertEqual(defaults.double(forKey: "intensity"), 0.26, accuracy: 0.00001)
+
+        // Returning from Deckle to Xcode keeps the manual adjustment.
+        state.updateFrontmostApp(deckleID, selfBundleID: deckleID)
+        state.updateFrontmostApp("com.apple.dt.Xcode", selfBundleID: deckleID)
+        XCTAssertNil(state.activeAppSetup)
+        XCTAssertEqual(state.effectiveIntensity, 0.26, accuracy: 0.00001)
+    }
+
     func testPerAppSetupStringsExistInAllLocalizationCatalogs() throws {
         let required = [
             "Add App Setup…",
             "App setups",
             "Automatically switch desk setup when a chosen app is active.",
             "Choose apps to pair with a desk setup",
+            "Using %@ for %@",
         ]
         for language in AppLanguage.allCases {
             let path = try XCTUnwrap(language.bundle.path(forResource: "Localizable", ofType: "strings"))

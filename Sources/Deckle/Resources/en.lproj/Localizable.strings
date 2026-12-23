@@ -295,6 +295,7 @@
 "Update download looked wrong; not installing" = "Update download looked wrong; not installing";
 "Update failed — %@" = "Update failed — %@";
 "Update issue" = "Update issue";
+"Using %@ for %@" = "Using %@ for %@";
 "Veil Alpha" = "Veil Alpha";
 "Waiting" = "Waiting";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail.";

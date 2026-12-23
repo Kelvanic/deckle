@@ -117,7 +117,22 @@ struct QuickControlsView: View {
 
     // MARK: - Grain Controls
 
+    private var grainScaleBinding: Binding<Double> {
+        Binding(
+            get: { state.effectiveGrainAdjustments.scale },
+            set: { state.adjustDisplayedSettings(grainScale: $0) }
+        )
+    }
+
+    private var grainStrengthBinding: Binding<Double> {
+        Binding(
+            get: { state.effectiveGrainAdjustments.strength },
+            set: { state.adjustDisplayedSettings(grainStrength: $0) }
+        )
+    }
+
     private var grainControls: some View {
+        let displayedStrength = state.effectiveGrainAdjustments.strength
         VStack(alignment: .leading, spacing: 12) {
             // Scale Segmented Picker
             VStack(alignment: .leading, spacing: 6) {
@@ -132,7 +147,7 @@ struct QuickControlsView: View {
 
                 StudioSegmentedPicker(options: [
                     (L("Fine"), 0.5), (L("Normal"), 1.0), (L("Coarse"), 2.0), (L("Grainy"), 4.0)
-                ], selection: $state.grainScale)
+                ], selection: grainScaleBinding)
                 .accessibilityLabel(L("Grain scale"))
             }
 
@@ -144,7 +159,7 @@ struct QuickControlsView: View {
                     Text(L("Grain Visibility"))
                         .font(.system(size: 12, weight: .semibold))
                     Spacer()
-                    Text("\(Int(state.grainStrength * 100))%")
+                    Text("\(Int(displayedStrength * 100))%")
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 6)
@@ -153,22 +168,23 @@ struct QuickControlsView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                 }
 
-                Slider(value: $state.grainStrength, in: 0.25...2.0)
+                Slider(value: grainStrengthBinding, in: 0.25...2.0)
                     .tint(StudioStyle.rust)
                     .accessibilityLabel(L("Grain visibility"))
-                    .accessibilityValue(LF("%@ percent", String(Int(state.grainStrength * 100))))
+                    .accessibilityValue(LF("%@ percent", String(Int(displayedStrength * 100))))
             }
         }
         .disabled(!state.isEnabled)
     }
 
     private var grainScaleLabel: String {
-        switch state.grainScale {
+        let scale = state.effectiveGrainAdjustments.scale
+        switch scale {
         case 0.5: return L("0.5× (Fine)")
         case 1.0: return L("1.0× (Standard)")
         case 2.0: return L("2.0× (Coarse)")
         case 4.0: return L("4.0× (Heavy)")
-        default: return String(format: "%.1f×", state.grainScale)
+        default: return String(format: "%.1f×", scale)
         }
     }
 

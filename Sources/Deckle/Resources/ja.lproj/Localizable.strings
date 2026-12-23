@@ -295,6 +295,7 @@
 "Update download looked wrong; not installing" = "更新ファイルに問題があるため、インストールを中止しました";
 "Update failed — %@" = "更新に失敗しました — %@";
 "Update issue" = "更新の問題";
+"Using %@ for %@" = "%@ を使用中（%@）";
 "Veil Alpha" = "色の不透明度";
 "Waiting" = "待機中";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "画面の下を歩き回ります。座ったり、毛づくろいをしたり、周りを見回したり、昼寝をしたり、飛びついたり、しっぽを追いかけたりします。";

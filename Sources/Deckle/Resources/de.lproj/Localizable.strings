@@ -295,6 +295,7 @@
 "Update download looked wrong; not installing" = "Ungültige Update-Datei. Installation abgebrochen.";
 "Update failed — %@" = "Update fehlgeschlagen — %@";
 "Update issue" = "Update-Problem";
+"Using %@ for %@" = "%@ aktiv für %@";
 "Veil Alpha" = "Schleierdeckkraft";
 "Waiting" = "Wartet";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "Wandert am unteren Bildschirmrand, sitzt, putzt sich, schaut sich um, döst, springt und jagt seinen Schwanz.";
