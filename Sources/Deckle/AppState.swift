@@ -14,7 +14,11 @@ final class AppState: ObservableObject {
     @Published var isEnabled: Bool {
         didSet {
             defaults.set(isEnabled, forKey: Keys.enabled)
-            if !isEnabled { powerPauseOverridden = false }
+            if !isEnabled {
+                powerPauseOverridden = false
+            } else {
+                applyPendingAppearanceIfNeeded()
+            }
         }
     }
 
@@ -35,7 +39,10 @@ final class AppState: ObservableObject {
 
     /// While set to a future date, the overlay hides even if isEnabled.
     @Published var snoozeUntil: Date? {
-        didSet { scheduleSnoozeExpiry() }
+        didSet {
+            scheduleSnoozeExpiry()
+            if !isSnoozed { applyPendingAppearanceIfNeeded() }
+        }
     }
 
     /// Display IDs (as strings) the overlay should skip.
@@ -195,7 +202,11 @@ final class AppState: ObservableObject {
     /// Draft paper the Paper Mill is previewing live on the real overlay
     /// windows. Deliberately not persisted and not written to `defaults` —
     /// it only ever lives as long as the editor window.
-    @Published var previewPaper: CustomPaper?
+    @Published var previewPaper: CustomPaper? {
+        didSet {
+            if previewPaper == nil { applyPendingAppearanceIfNeeded() }
+        }
+    }
 
     /// Comparison never changes saved settings or a running snooze.
     @Published var isComparingOriginal = false
@@ -238,12 +249,99 @@ final class AppState: ObservableObject {
                 defaults.set(data, forKey: Keys.deskSetups)
             }
             let validIDs = Set(deskSetups.map(\.id))
+            if let id = lightModeSetupID, !validIDs.contains(id) { lightModeSetupID = nil }
+            if let id = darkModeSetupID, !validIDs.contains(id) { darkModeSetupID = nil }
             let pruned = appDeskBindings.filter { validIDs.contains($0.setupID) }
             if pruned.count != appDeskBindings.count {
                 appDeskBindings = pruned
             }
             refreshActiveAppSetup()
         }
+    }
+
+    enum SystemAppearance: String, Codable, Equatable {
+        case light, dark
+    }
+
+    /// Optional desk setup applied automatically when macOS switches to Light appearance.
+    @Published var lightModeSetupID: UUID? {
+        didSet {
+            defaults.set(lightModeSetupID?.uuidString, forKey: Keys.lightModeSetupID)
+            if lightModeSetupID != oldValue, lightModeSetupID != nil, currentAppearance == .light {
+                applyAppearanceSetup(for: .light, force: true)
+            }
+        }
+    }
+
+    /// Optional desk setup applied automatically when macOS switches to Dark appearance.
+    @Published var darkModeSetupID: UUID? {
+        didSet {
+            defaults.set(darkModeSetupID?.uuidString, forKey: Keys.darkModeSetupID)
+            if darkModeSetupID != oldValue, darkModeSetupID != nil, currentAppearance == .dark {
+                applyAppearanceSetup(for: .dark, force: true)
+            }
+        }
+    }
+
+    /// Live macOS system appearance observed by `OverlayController`; never persisted.
+    @Published private(set) var currentAppearance: SystemAppearance?
+
+    /// Last appearance already processed, persisted so relaunching without a
+    /// theme change never overwrites a manually chosen paper.
+    private(set) var lastAppliedAppearance: SystemAppearance? {
+        didSet {
+            defaults.set(lastAppliedAppearance?.rawValue, forKey: Keys.lastAppliedAppearance)
+        }
+    }
+
+    /// Records the current macOS appearance and applies its paired setup when
+    /// the appearance differs from `lastAppliedAppearance`.
+    @discardableResult
+    func handleSystemAppearance(_ appearance: SystemAppearance) -> Bool {
+        currentAppearance = appearance
+        return applyPendingAppearanceIfNeeded()
+    }
+
+    /// Reapplies a deferred appearance switch once Deckle resumes from pause,
+    /// snooze, or a Paper Mill preview.
+    @discardableResult
+    func applyPendingAppearanceIfNeeded() -> Bool {
+        guard let appearance = currentAppearance else { return false }
+        guard lastAppliedAppearance != appearance else { return false }
+        return applyAppearanceSetup(for: appearance, force: false)
+    }
+
+    /// Applies the paired setup for `appearance`. Uses `isApplyingInternalSetup`
+    /// so an active per-app override keeps higher priority
+    /// (Preview > App setup > Appearance setup > Manual choice).
+    @discardableResult
+    private func applyAppearanceSetup(for appearance: SystemAppearance, force: Bool) -> Bool {
+        if !force && lastAppliedAppearance == appearance { return false }
+        guard let targetID = appearance == .dark ? darkModeSetupID : lightModeSetupID else {
+            lastAppliedAppearance = appearance
+            return false
+        }
+        guard previewPaper == nil, shouldShowOverlay else {
+            if force { lastAppliedAppearance = nil }
+            return false
+        }
+        guard let setup = deskSetups.first(where: { $0.id == targetID }),
+              setup.hasValidSettings, paperExists(id: setup.textureID)
+        else {
+            lastAppliedAppearance = appearance
+            return false
+        }
+        lastAppliedAppearance = appearance
+        guard !matches(setup) else { return false }
+        isApplyingInternalSetup = true
+        defer { isApplyingInternalSetup = false }
+        isComparingOriginal = false
+        textureID = setup.textureID
+        intensity = setup.intensity
+        grainScale = setup.grainScale
+        grainStrength = setup.grainStrength
+        matteStrength = setup.matteStrength
+        return true
     }
 
     struct AppDeskBinding: Codable, Equatable, Identifiable {
@@ -387,6 +485,8 @@ final class AppState: ObservableObject {
     func apply(_ setup: DeskSetup) -> Bool {
         guard setup.hasValidSettings, paperExists(id: setup.textureID), previewPaper == nil else { return false }
         isComparingOriginal = false
+        // Explicit setup choice supersedes any pending theme transition.
+        if let currentAppearance { lastAppliedAppearance = currentAppearance }
         textureID = setup.textureID
         intensity = setup.intensity
         grainScale = setup.grainScale
@@ -448,7 +548,7 @@ final class AppState: ObservableObject {
     }
 
     /// What the overlay windows should render right now. Priority:
-    /// Paper Mill preview > active per-app setup > saved selection.
+    /// Paper Mill preview > active per-app setup > appearance/saved selection.
     var effectiveTexture: TexturePreset {
         if let previewPaper { return TexturePreset(custom: previewPaper) }
         if let activeAppSetup, paperExists(id: activeAppSetup.textureID) {
@@ -505,6 +605,9 @@ final class AppState: ObservableObject {
         static let ruleApps = "ruleApps"
         static let customPapers = "customPapers"
         static let deskSetups = "deskSetups"
+        static let lightModeSetupID = "lightModeSetupID"
+        static let darkModeSetupID = "darkModeSetupID"
+        static let lastAppliedAppearance = "lastAppliedAppearance"
         static let appDeskBindings = "appDeskBindings"
         static let petsEnabled = "petsEnabled"
         static let petKind = "petKind"
@@ -541,6 +644,12 @@ final class AppState: ObservableObject {
             .map { Array($0.filter(\.hasValidSettings).prefix(8)) } ?? DeskSetup.starters
         deskSetups = loadedSetups
         let validSetupIDs = Set(loadedSetups.map(\.id))
+        let savedLight = defaults.string(forKey: Keys.lightModeSetupID).flatMap(UUID.init(uuidString:))
+        let savedDark = defaults.string(forKey: Keys.darkModeSetupID).flatMap(UUID.init(uuidString:))
+        lightModeSetupID = savedLight.flatMap { validSetupIDs.contains($0) ? $0 : nil }
+        darkModeSetupID = savedDark.flatMap { validSetupIDs.contains($0) ? $0 : nil }
+        lastAppliedAppearance = defaults.string(forKey: Keys.lastAppliedAppearance)
+            .flatMap(SystemAppearance.init(rawValue:))
         let loadedBindings = Self.loadList(AppDeskBinding.self, key: Keys.appDeskBindings, defaults: defaults) ?? []
         appDeskBindings = loadedBindings.filter { validSetupIDs.contains($0.setupID) }
 

@@ -82,6 +82,7 @@
 "Custom paper" = "Papel personalizado";
 "DESKTOP PETS" = "MASCOTES DA MESA";
 "Dark" = "Escuro";
+"Dark appearance" = "Aparência escura";
 "Dark paper" = "Papel escuro";
 "Deckle %@ is available" = "Deckle %@ está disponível";
 "Deckle, paper off" = "Deckle, papel desativado";
@@ -162,6 +163,7 @@
 "Let your paper follow the way you work." = "Adapte o filtro aos aplicativos que você usa.";
 "Library" = "Biblioteca";
 "Light" = "Claro";
+"Light appearance" = "Aparência clara";
 "Light, dark, textured, or entirely your own." = "Claro, escuro, com textura ou do seu jeito.";
 "Linen Veil" = "Véu de linho";
 "Live on screen — this window is under the overlay too." = "Prévia ativa: o filtro também cobre esta janela.";
@@ -193,6 +195,7 @@
 "No papers matching “%@”" = "Nenhum papel corresponde a “%@”";
 "Nordic Sky" = "Céu Nórdico";
 "Normal" = "Normal";
+"Off" = "Desativado";
 "On your desk" = "Na sua mesa";
 "Only…" = "Apenas…";
 "Open release page" = "Abrir página de lançamento";

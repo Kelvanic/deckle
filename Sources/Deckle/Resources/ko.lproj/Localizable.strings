@@ -82,6 +82,7 @@
 "Custom paper" = "사용자 지정 종이";
 "DESKTOP PETS" = "데스크 반려동물";
 "Dark" = "어두운색";
+"Dark appearance" = "다크 모드";
 "Dark paper" = "어두운 종이";
 "Deckle %@ is available" = "Deckle %@ 버전이 출시되었습니다";
 "Deckle, paper off" = "Deckle, 종이 꺼짐";
@@ -162,6 +163,7 @@
 "Let your paper follow the way you work." = "사용하는 앱에 맞춰 필터를 표시하세요.";
 "Library" = "라이브러리";
 "Light" = "밝은색";
+"Light appearance" = "라이트 모드";
 "Light, dark, textured, or entirely your own." = "밝은색, 어두운색, 풍부한 질감. 나만의 종이도 만들어 보세요.";
 "Linen Veil" = "리넨 베일";
 "Live on screen — this window is under the overlay too." = "화면에서 미리 보는 중입니다. 이 창에도 필터가 적용됩니다.";
@@ -193,6 +195,7 @@
 "No papers matching “%@”" = "“%@”에 맞는 종이가 없습니다";
 "Nordic Sky" = "노르딕 스카이";
 "Normal" = "보통";
+"Off" = "끔";
 "On your desk" = "데스크에 표시 중";
 "Only…" = "지정…";
 "Open release page" = "릴리스 페이지 열기";

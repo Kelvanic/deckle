@@ -82,6 +82,7 @@
 "Custom paper" = "Своя бумага";
 "DESKTOP PETS" = "ПИТОМЦЫ НА РАБОЧЕМ СТОЛЕ";
 "Dark" = "Тёмная";
+"Dark appearance" = "Тёмная тема";
 "Dark paper" = "Тёмная бумага";
 "Deckle %@ is available" = "Доступна версия Deckle %@";
 "Deckle, paper off" = "Deckle, бумага выключена";
@@ -162,6 +163,7 @@
 "Let your paper follow the way you work." = "Настройте фильтр для нужных приложений.";
 "Library" = "Библиотека";
 "Light" = "Светлая";
+"Light appearance" = "Светлая тема";
 "Light, dark, textured, or entirely your own." = "Светлая, тёмная, с фактурой или по вашему вкусу.";
 "Linen Veil" = "Льняная вуаль";
 "Live on screen — this window is under the overlay too." = "Предпросмотр активен: фильтр покрывает и это окно.";
@@ -193,6 +195,7 @@
 "No papers matching “%@”" = "Нет бумаги по запросу «%@»";
 "Nordic Sky" = "Северное небо";
 "Normal" = "Обычная";
+"Off" = "Выкл.";
 "On your desk" = "На рабочем столе";
 "Only…" = "Только…";
 "Open release page" = "Открыть страницу релиза";
