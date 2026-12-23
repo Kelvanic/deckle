@@ -214,8 +214,18 @@ impl Overlays {
                 overlay.content = Some(content);
                 overlay.alpha = alpha;
             } else if overlay.alpha != alpha {
-                set_alpha(overlay.hwnd, alpha);
-                overlay.alpha = alpha;
+                let mut updated = set_alpha(overlay.hwnd, alpha);
+                if !updated && overlay.hide_from_capture {
+                    // Pre-24H2 Windows builds can fail UpdateLayeredWindow when
+                    // WDA_EXCLUDEFROMCAPTURE is set; clear affinity and retry.
+                    let _ = apply_capture_affinity(overlay.hwnd, false);
+                    overlay.hide_from_capture = false;
+                    capture_failed = true;
+                    updated = set_alpha(overlay.hwnd, alpha);
+                }
+                if updated {
+                    overlay.alpha = alpha;
+                }
             }
 
             if !overlay.shown {
@@ -389,11 +399,9 @@ fn paint(hwnd: HWND, bounds: Bounds, tile: &Tile, alpha: u8) -> bool {
 }
 
 /// Changes only the window's overall opacity; its pixels stay as painted.
-fn set_alpha(hwnd: HWND, alpha: u8) {
+fn set_alpha(hwnd: HWND, alpha: u8) -> bool {
     let blend = blend(alpha);
-    unsafe {
-        UpdateLayeredWindow(hwnd, null_mut(), null(), null(), null_mut(), null(), 0, &blend, ULW_ALPHA);
-    }
+    unsafe { UpdateLayeredWindow(hwnd, null_mut(), null(), null(), null_mut(), null(), 0, &blend, ULW_ALPHA) != 0 }
 }
 
 fn raise(hwnd: HWND) {
