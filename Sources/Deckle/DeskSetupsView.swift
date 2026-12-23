@@ -38,7 +38,7 @@ struct DeskSetupsView: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     ForEach(state.deskSetups) { setup in
                         let available = state.paperExists(id: setup.textureID)
-                        let selected = state.matches(setup)
+                        let selected = state.isDisplaying(setup)
                         Button { state.apply(setup) } label: {
                             VStack(alignment: .leading, spacing: 5) {
                                 HStack {

@@ -133,7 +133,7 @@ struct QuickControlsView: View {
 
     private var grainControls: some View {
         let displayedStrength = state.effectiveGrainAdjustments.strength
-        VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 12) {
             // Scale Segmented Picker
             VStack(alignment: .leading, spacing: 6) {
                 HStack {

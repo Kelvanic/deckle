@@ -61,6 +61,13 @@ struct DeskSetup: Codable, Equatable, Identifiable {
         DeskSetup(name: "Unwind", textureID: "evening-shade", intensity: 0.22, grainScale: 1, grainStrength: 1, nameLocalizationKey: "Unwind")
     ]
 
+    /// Whether both setups produce the same paper and finish, whatever their names.
+    func hasSameSettings(as other: DeskSetup) -> Bool {
+        textureID == other.textureID && abs(intensity - other.intensity) < 0.00001
+            && grainScale == other.grainScale && abs(grainStrength - other.grainStrength) < 0.00001
+            && abs(matteStrength - other.matteStrength) < 0.00001
+    }
+
     var hasValidSettings: Bool {
         intensity.isFinite && (0.05...0.45).contains(intensity)
             && grainScale.isFinite && [0.5, 1, 2, 4].contains(grainScale)

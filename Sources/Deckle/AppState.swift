@@ -264,10 +264,15 @@ final class AppState: ObservableObject {
         }
     }
 
-    /// Transient per-app desk setup override currently shown on screen. Never
-    /// persisted to `UserDefaults`; cleared when leaving the bound app or when
-    /// suspended by a manual setting change.
+    /// Transient per-app desk setup override currently shown on screen,
+    /// including any slider adjustments. Never persisted to `UserDefaults`;
+    /// cleared when leaving the bound app or when suspended by choosing a
+    /// different paper or setup.
     @Published private(set) var activeAppSetup: DeskSetup?
+
+    /// The app and saved setup `activeAppSetup` was loaded from. While these
+    /// are unchanged, refreshes keep the temporary slider adjustments.
+    private var activeAppSource: (bundleID: String, setup: DeskSetup)?
 
     /// Last non-Deckle frontmost app, so opening Deckle's own UI does not count
     /// as leaving a bound app.
@@ -288,25 +293,21 @@ final class AppState: ObservableObject {
         return appDeskBindings.first { $0.bundleID == bundleID }
     }
 
-    /// Starts a manual finish/intensity edit from the currently displayed app
-    /// setup (if active) so dragging a slider does not unexpectedly jump to a
-    /// different background paper. Saves the adjusted settings and suspends
-    /// the override until switching away from the bound app.
+    /// Applies an intensity or finish edit from the menu. While an app setup is
+    /// on screen the edit adjusts only that override and lasts until the user
+    /// leaves the app; otherwise, or during a Paper Mill preview, it is saved.
     func adjustDisplayedSettings(
         intensity newIntensity: Double? = nil,
         grainScale newGrainScale: Double? = nil,
         grainStrength newGrainStrength: Double? = nil,
         matteStrength newMatteStrength: Double? = nil
     ) {
-        if let active = activeAppSetup {
-            isApplyingInternalSetup = true
-            textureID = active.textureID
-            intensity = newIntensity ?? active.intensity
-            grainScale = newGrainScale ?? active.grainScale
-            grainStrength = newGrainStrength ?? active.grainStrength
-            matteStrength = newMatteStrength ?? active.matteStrength
-            isApplyingInternalSetup = false
-            noteManualSettingChange()
+        if previewPaper == nil, var adjusted = activeAppSetup {
+            if let newIntensity { adjusted.intensity = newIntensity }
+            if let newGrainScale { adjusted.grainScale = newGrainScale }
+            if let newGrainStrength { adjusted.grainStrength = newGrainStrength }
+            if let newMatteStrength { adjusted.matteStrength = newMatteStrength }
+            activeAppSetup = adjusted
         } else {
             if let newIntensity { intensity = newIntensity }
             if let newGrainScale { grainScale = newGrainScale }
@@ -352,8 +353,13 @@ final class AppState: ObservableObject {
         guard !isApplyingInternalSetup else { return }
         if activeAppSetup != nil, let bundleID = activeAppBundleID {
             suspendedAppBundleID = bundleID
-            activeAppSetup = nil
+            clearActiveAppSetup()
         }
+    }
+
+    private func clearActiveAppSetup() {
+        activeAppSource = nil
+        if activeAppSetup != nil { activeAppSetup = nil }
     }
 
     private func refreshActiveAppSetup() {
@@ -365,12 +371,12 @@ final class AppState: ObservableObject {
               setup.hasValidSettings,
               paperExists(id: setup.textureID)
         else {
-            if activeAppSetup != nil { activeAppSetup = nil }
+            clearActiveAppSetup()
             return
         }
-        if activeAppSetup != setup {
-            activeAppSetup = setup
-        }
+        if let source = activeAppSource, source.bundleID == bundleID, source.setup == setup { return }
+        activeAppSource = (bundleID, setup)
+        activeAppSetup = setup
     }
 
     func paperExists(id: String) -> Bool {
@@ -381,6 +387,11 @@ final class AppState: ObservableObject {
         textureID == setup.textureID && abs(intensity - setup.intensity) < 0.00001
             && grainScale == setup.grainScale && abs(grainStrength - setup.grainStrength) < 0.00001
             && abs(matteStrength - setup.matteStrength) < 0.00001
+    }
+
+    /// Whether the desk shows `setup`, including through an active app setup.
+    func isDisplaying(_ setup: DeskSetup) -> Bool {
+        activeAppSetup?.hasSameSettings(as: setup) ?? matches(setup)
     }
 
     @discardableResult
@@ -401,10 +412,13 @@ final class AppState: ObservableObject {
     func saveDeskSetup(name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, deskSetups.count < 8, previewPaper == nil else { return false }
-        let setup = DeskSetup(name: String(trimmed.prefix(32)), textureID: textureID,
-                              intensity: intensity, grainScale: grainScale, grainStrength: grainStrength,
-                              matteStrength: matteStrength)
-        guard setup.hasValidSettings, paperExists(id: textureID) else { return false }
+        // Save what the menu and screen show, including an active app setup.
+        let finish = effectiveGrainAdjustments
+        let setup = DeskSetup(name: String(trimmed.prefix(32)),
+                              textureID: activeAppSetup?.textureID ?? textureID,
+                              intensity: effectiveIntensity, grainScale: finish.scale,
+                              grainStrength: finish.strength, matteStrength: finish.matte)
+        guard setup.hasValidSettings, paperExists(id: setup.textureID) else { return false }
         deskSetups.append(setup)
         return true
     }
