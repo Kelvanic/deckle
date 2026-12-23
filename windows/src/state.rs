@@ -4,7 +4,8 @@
 //! saved, so quitting ends one.
 
 use crate::papers::{self, Paper};
-use crate::settings::{clamp_intensity, Settings};
+use crate::renderer::GrainAdjustments;
+use crate::settings::{clamp_grain_strength, clamp_intensity, clamp_matte_finish, snap_grain_scale, Settings};
 use std::time::{Duration, SystemTime};
 
 /// Snooze lengths offered in the menu, in minutes.
@@ -31,6 +32,30 @@ impl State {
 
     pub fn intensity(&self) -> f64 {
         self.settings.intensity
+    }
+
+    pub fn grain_scale(&self) -> f64 {
+        self.settings.grain_scale
+    }
+
+    pub fn grain_strength(&self) -> f64 {
+        self.settings.grain_strength
+    }
+
+    pub fn matte_finish(&self) -> f64 {
+        self.settings.matte_finish
+    }
+
+    pub fn hide_from_capture(&self) -> bool {
+        self.settings.hide_from_capture
+    }
+
+    pub fn adjustments(&self) -> GrainAdjustments {
+        GrainAdjustments {
+            scale: self.settings.grain_scale,
+            strength: self.settings.grain_strength,
+            matte: self.settings.matte_finish,
+        }
     }
 
     pub fn paper(&self) -> &'static Paper {
@@ -82,6 +107,28 @@ impl State {
         if let Some(intensity) = clamp_intensity(intensity) {
             self.settings.intensity = intensity;
         }
+    }
+
+    pub fn set_grain_scale(&mut self, scale: f64) {
+        if let Some(scale) = snap_grain_scale(scale) {
+            self.settings.grain_scale = scale;
+        }
+    }
+
+    pub fn set_grain_strength(&mut self, strength: f64) {
+        if let Some(strength) = clamp_grain_strength(strength) {
+            self.settings.grain_strength = strength;
+        }
+    }
+
+    pub fn set_matte_finish(&mut self, matte: f64) {
+        if let Some(matte) = clamp_matte_finish(matte) {
+            self.settings.matte_finish = matte;
+        }
+    }
+
+    pub fn toggle_hide_from_capture(&mut self) {
+        self.settings.hide_from_capture = !self.settings.hide_from_capture;
     }
 
     pub fn select_paper(&mut self, id: &str) -> bool {
@@ -150,5 +197,29 @@ mod tests {
         assert!(!state.select_paper("unknown"));
         assert_eq!(state.paper().id, "espresso");
         assert_eq!(state.settings().paper_id, "espresso");
+    }
+
+    #[test]
+    fn grain_matte_and_capture_changes_are_validated() {
+        let mut state = State::new(Settings::default());
+        state.set_grain_scale(3.6);
+        assert_eq!(state.grain_scale(), 4.0);
+        state.set_grain_scale(f64::NAN);
+        assert_eq!(state.grain_scale(), 4.0);
+
+        state.set_grain_strength(5.0);
+        assert_eq!(state.grain_strength(), 2.0);
+        state.set_grain_strength(0.0);
+        assert_eq!(state.grain_strength(), 0.25);
+
+        state.set_matte_finish(1.5);
+        assert_eq!(state.matte_finish(), 1.0);
+        state.set_matte_finish(-0.5);
+        assert_eq!(state.matte_finish(), 0.0);
+
+        assert!(!state.hide_from_capture());
+        state.toggle_hide_from_capture();
+        assert!(state.hide_from_capture());
+        assert_eq!(state.adjustments(), GrainAdjustments { scale: 4.0, strength: 0.25, matte: 0.0 });
     }
 }

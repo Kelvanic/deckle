@@ -9,22 +9,64 @@ pub const MIN_INTENSITY: f64 = 0.05;
 pub const MAX_INTENSITY: f64 = 0.45;
 pub const DEFAULT_INTENSITY: f64 = 0.22;
 
+/// Power-of-two grain scales matching macOS (Fine, Normal, Coarse, Grainy).
+pub const GRAIN_SCALES: [f64; 4] = [0.5, 1.0, 2.0, 4.0];
+pub const DEFAULT_GRAIN_SCALE: f64 = 1.0;
+
+pub const MIN_GRAIN_STRENGTH: f64 = 0.25;
+pub const MAX_GRAIN_STRENGTH: f64 = 2.0;
+pub const DEFAULT_GRAIN_STRENGTH: f64 = 1.0;
+
+pub const MIN_MATTE_FINISH: f64 = 0.0;
+pub const MAX_MATTE_FINISH: f64 = 1.0;
+pub const DEFAULT_MATTE_FINISH: f64 = 0.0;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
     pub enabled: bool,
     pub intensity: f64,
     pub paper_id: &'static str,
+    pub grain_scale: f64,
+    pub grain_strength: f64,
+    pub matte_finish: f64,
+    pub hide_from_capture: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { enabled: true, intensity: DEFAULT_INTENSITY, paper_id: papers::default_paper().id }
+        Self {
+            enabled: true,
+            intensity: DEFAULT_INTENSITY,
+            paper_id: papers::default_paper().id,
+            grain_scale: DEFAULT_GRAIN_SCALE,
+            grain_strength: DEFAULT_GRAIN_STRENGTH,
+            matte_finish: DEFAULT_MATTE_FINISH,
+            hide_from_capture: false,
+        }
     }
 }
 
 /// Intensity clamped to the overlay's range; non-finite input is refused.
 pub fn clamp_intensity(value: f64) -> Option<f64> {
     value.is_finite().then(|| value.clamp(MIN_INTENSITY, MAX_INTENSITY))
+}
+
+/// Grain scale snapped to the nearest supported power of two; non-finite input is refused.
+pub fn snap_grain_scale(value: f64) -> Option<f64> {
+    if !value.is_finite() {
+        return None;
+    }
+    GRAIN_SCALES.iter().copied().min_by(|a, b| (a - value).abs().total_cmp(&(b - value).abs()))
+}
+
+/// Grain visibility clamped to 25%–200%; non-finite input is refused.
+pub fn clamp_grain_strength(value: f64) -> Option<f64> {
+    value.is_finite().then(|| value.clamp(MIN_GRAIN_STRENGTH, MAX_GRAIN_STRENGTH))
+}
+
+/// Matte finish clamped to 0%–100%; non-finite input is refused.
+pub fn clamp_matte_finish(value: f64) -> Option<f64> {
+    value.is_finite().then(|| value.clamp(MIN_MATTE_FINISH, MAX_MATTE_FINISH))
 }
 
 impl Settings {
@@ -55,6 +97,26 @@ impl Settings {
                         settings.paper_id = paper.id;
                     }
                 }
+                "grain_scale" => {
+                    if let Some(scale) = value.parse().ok().and_then(snap_grain_scale) {
+                        settings.grain_scale = scale;
+                    }
+                }
+                "grain_strength" => {
+                    if let Some(strength) = value.parse().ok().and_then(clamp_grain_strength) {
+                        settings.grain_strength = strength;
+                    }
+                }
+                "matte_finish" => {
+                    if let Some(matte) = value.parse().ok().and_then(clamp_matte_finish) {
+                        settings.matte_finish = matte;
+                    }
+                }
+                "hide_from_capture" => {
+                    if let Ok(hide) = value.parse() {
+                        settings.hide_from_capture = hide;
+                    }
+                }
                 _ => {}
             }
         }
@@ -63,8 +125,14 @@ impl Settings {
 
     pub fn serialize(&self) -> String {
         format!(
-            "# Deckle for Windows settings\nenabled={}\nintensity={}\npaper={}\n",
-            self.enabled, self.intensity, self.paper_id
+            "# Deckle for Windows settings\nenabled={}\nintensity={}\npaper={}\ngrain_scale={}\ngrain_strength={}\nmatte_finish={}\nhide_from_capture={}\n",
+            self.enabled,
+            self.intensity,
+            self.paper_id,
+            self.grain_scale,
+            self.grain_strength,
+            self.matte_finish,
+            self.hide_from_capture,
         )
     }
 
@@ -96,18 +164,34 @@ mod tests {
 
     #[test]
     fn round_trips() {
-        let settings = Settings { enabled: false, intensity: 0.3, paper_id: "carbon-ledger" };
+        let settings = Settings {
+            enabled: false,
+            intensity: 0.3,
+            paper_id: "carbon-ledger",
+            grain_scale: 2.0,
+            grain_strength: 1.5,
+            matte_finish: 0.5,
+            hide_from_capture: true,
+        };
         assert_eq!(Settings::parse(&settings.serialize()), settings);
     }
 
     #[test]
     fn invalid_values_fall_back_without_losing_the_rest() {
-        let settings = Settings::parse("enabled=maybe\nintensity=NaN\npaper=nope\nextra=1\n");
+        let settings = Settings::parse(
+            "enabled=maybe\nintensity=NaN\npaper=nope\ngrain_scale=inf\ngrain_strength=NaN\nmatte_finish=bad\nhide_from_capture=yes\nextra=1\n",
+        );
         assert_eq!(settings, Settings::default());
-        let settings = Settings::parse("  intensity = 9 \n paper = espresso\nenabled=false");
+        let settings = Settings::parse(
+            "  intensity = 9 \n paper = espresso\nenabled=false\ngrain_scale=1.9\ngrain_strength=5\nmatte_finish=-1\nhide_from_capture=true",
+        );
         assert_eq!(settings.intensity, MAX_INTENSITY);
         assert_eq!(settings.paper_id, "espresso");
         assert!(!settings.enabled);
+        assert_eq!(settings.grain_scale, 2.0);
+        assert_eq!(settings.grain_strength, MAX_GRAIN_STRENGTH);
+        assert_eq!(settings.matte_finish, MIN_MATTE_FINISH);
+        assert!(settings.hide_from_capture);
         assert_eq!(Settings::parse("intensity=0.01").intensity, MIN_INTENSITY);
     }
 
@@ -124,13 +208,25 @@ mod tests {
         assert!(settings.enabled);
         assert_eq!(settings.intensity, 0.22);
         assert_eq!(settings.paper_id, "clear-veil");
+        assert_eq!(settings.grain_scale, 1.0);
+        assert_eq!(settings.grain_strength, 1.0);
+        assert_eq!(settings.matte_finish, 0.0);
+        assert!(!settings.hide_from_capture);
     }
 
     #[test]
     fn saves_atomically_and_loads_back() {
         let directory = std::env::temp_dir().join(format!("deckle-settings-{}", std::process::id()));
         let path = path_in(Some(&directory)).expect("path");
-        let settings = Settings { enabled: true, intensity: 0.4, paper_id: "sage-press" };
+        let settings = Settings {
+            enabled: true,
+            intensity: 0.4,
+            paper_id: "sage-press",
+            grain_scale: 0.5,
+            grain_strength: 0.75,
+            matte_finish: 0.25,
+            hide_from_capture: true,
+        };
         settings.save(&path).expect("save");
         assert_eq!(Settings::load(&path), settings);
         assert!(!path.with_extension("ini.tmp").exists());
