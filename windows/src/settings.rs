@@ -29,7 +29,6 @@ pub struct Settings {
     pub grain_scale: f64,
     pub grain_strength: f64,
     pub matte_finish: f64,
-    pub hide_from_capture: bool,
 }
 
 impl Default for Settings {
@@ -41,7 +40,6 @@ impl Default for Settings {
             grain_scale: DEFAULT_GRAIN_SCALE,
             grain_strength: DEFAULT_GRAIN_STRENGTH,
             matte_finish: DEFAULT_MATTE_FINISH,
-            hide_from_capture: false,
         }
     }
 }
@@ -112,11 +110,6 @@ impl Settings {
                         settings.matte_finish = matte;
                     }
                 }
-                "hide_from_capture" => {
-                    if let Ok(hide) = value.parse() {
-                        settings.hide_from_capture = hide;
-                    }
-                }
                 _ => {}
             }
         }
@@ -125,14 +118,13 @@ impl Settings {
 
     pub fn serialize(&self) -> String {
         format!(
-            "# Deckle for Windows settings\nenabled={}\nintensity={}\npaper={}\ngrain_scale={}\ngrain_strength={}\nmatte_finish={}\nhide_from_capture={}\n",
+            "# Deckle for Windows settings\nenabled={}\nintensity={}\npaper={}\ngrain_scale={}\ngrain_strength={}\nmatte_finish={}\n",
             self.enabled,
             self.intensity,
             self.paper_id,
             self.grain_scale,
             self.grain_strength,
             self.matte_finish,
-            self.hide_from_capture,
         )
     }
 
@@ -171,7 +163,6 @@ mod tests {
             grain_scale: 2.0,
             grain_strength: 1.5,
             matte_finish: 0.5,
-            hide_from_capture: true,
         };
         assert_eq!(Settings::parse(&settings.serialize()), settings);
     }
@@ -179,11 +170,11 @@ mod tests {
     #[test]
     fn invalid_values_fall_back_without_losing_the_rest() {
         let settings = Settings::parse(
-            "enabled=maybe\nintensity=NaN\npaper=nope\ngrain_scale=inf\ngrain_strength=NaN\nmatte_finish=bad\nhide_from_capture=yes\nextra=1\n",
+            "enabled=maybe\nintensity=NaN\npaper=nope\ngrain_scale=inf\ngrain_strength=NaN\nmatte_finish=bad\nextra=1\n",
         );
         assert_eq!(settings, Settings::default());
         let settings = Settings::parse(
-            "  intensity = 9 \n paper = espresso\nenabled=false\ngrain_scale=1.9\ngrain_strength=5\nmatte_finish=-1\nhide_from_capture=true",
+            "  intensity = 9 \n paper = espresso\nenabled=false\ngrain_scale=1.9\ngrain_strength=5\nmatte_finish=-1",
         );
         assert_eq!(settings.intensity, MAX_INTENSITY);
         assert_eq!(settings.paper_id, "espresso");
@@ -191,7 +182,6 @@ mod tests {
         assert_eq!(settings.grain_scale, 2.0);
         assert_eq!(settings.grain_strength, MAX_GRAIN_STRENGTH);
         assert_eq!(settings.matte_finish, MIN_MATTE_FINISH);
-        assert!(settings.hide_from_capture);
         assert_eq!(Settings::parse("intensity=0.01").intensity, MIN_INTENSITY);
     }
 
@@ -211,7 +201,6 @@ mod tests {
         assert_eq!(settings.grain_scale, 1.0);
         assert_eq!(settings.grain_strength, 1.0);
         assert_eq!(settings.matte_finish, 0.0);
-        assert!(!settings.hide_from_capture);
     }
 
     #[test]
@@ -225,7 +214,6 @@ mod tests {
             grain_scale: 0.5,
             grain_strength: 0.75,
             matte_finish: 0.25,
-            hide_from_capture: true,
         };
         settings.save(&path).expect("save");
         assert_eq!(Settings::load(&path), settings);

@@ -18,12 +18,11 @@ A native Windows port of Deckle's core: the same deterministic paper texture ove
   - pick a paper (quiet reading, light, or dark)
   - set the intensity (5–45%; the default is 22%)
   - tune grain size (0.5x–4x), grain visibility (25%–200%), and matte finish (0%–100%)
-  - hide the overlay from screen captures (`WDA_EXCLUDEFROMCAPTURE`)
 - **Ctrl+Alt+P** toggles the paper from any app. If another program already owns the shortcut, the menu says it is unavailable.
 - **Settings persist** in `%APPDATA%\Deckle\settings.ini`. A snooze is never saved, so quitting ends it, as on macOS.
 - **Idle is idle.** Nothing polls or animates. Deckle wakes only for menu clicks, the hotkey, a snooze ending, display changes, and other windows activating, so it can keep the paper on top.
 
-Not yet ported: Paper Mill and custom papers, importing `.decklepaper.json` files, desk setups, pets, per-app rules, per-monitor exclusions, `deckle://` automation, launch at login, and self-update.
+Not yet ported: Paper Mill and custom papers, importing `.decklepaper.json` files, desk setups, pets, per-app rules, per-monitor exclusions, capture privacy, `deckle://` automation, launch at login, and self-update.
 
 ## Build and run
 

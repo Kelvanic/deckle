@@ -18,11 +18,10 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, RegisterClassW, SetWindowDisplayAffinity, SetWindowPos, ShowWindow,
-    UpdateLayeredWindow, HTTRANSPARENT, HWND_TOPMOST, MA_NOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
-    SWP_NOSIZE, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WM_DISPLAYCHANGE,
-    WM_DPICHANGED, WM_MOUSEACTIVATE, WM_NCHITTEST, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, RegisterClassW, SetWindowPos, ShowWindow, UpdateLayeredWindow,
+    HTTRANSPARENT, HWND_TOPMOST, MA_NOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SW_HIDE,
+    SW_SHOWNOACTIVATE, ULW_ALPHA, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_MOUSEACTIVATE, WM_NCHITTEST, WNDCLASSW,
+    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
 const CLASS: PCWSTR = w!("DeckleOverlay");
@@ -92,7 +91,6 @@ struct Overlay {
     device: Vec<u16>,
     content: Option<Content>,
     alpha: u8,
-    hide_from_capture: bool,
     shown: bool,
 }
 
@@ -110,14 +108,7 @@ impl Overlays {
 
     /// Matches the windows to the connected monitors and shows or hides them.
     /// Hidden windows keep their last content, and nothing renders for them.
-    pub(super) fn sync(
-        &mut self,
-        visible: bool,
-        paper: &'static Paper,
-        intensity: f64,
-        adjustments: GrainAdjustments,
-        hide_from_capture: bool,
-    ) {
+    pub(super) fn sync(&mut self, visible: bool, paper: &'static Paper, intensity: f64, adjustments: GrainAdjustments) {
         let monitors = monitors();
         self.windows.retain(|overlay| {
             let connected = monitors.iter().any(|monitor| monitor.device == overlay.device);
@@ -133,13 +124,11 @@ impl Overlays {
                 Some(index) => index,
                 None => match create_window(self.instance, monitor.bounds) {
                     Some(hwnd) => {
-                        apply_capture_affinity(hwnd, hide_from_capture);
                         self.windows.push(Overlay {
                             hwnd,
                             device: monitor.device.clone(),
                             content: None,
                             alpha: 0,
-                            hide_from_capture,
                             shown: false,
                         });
                         self.windows.len() - 1
@@ -148,11 +137,6 @@ impl Overlays {
                 },
             };
             let overlay = &mut self.windows[index];
-
-            if overlay.hide_from_capture != hide_from_capture {
-                apply_capture_affinity(overlay.hwnd, hide_from_capture);
-                overlay.hide_from_capture = hide_from_capture;
-            }
 
             if !visible {
                 if overlay.shown {
@@ -201,13 +185,6 @@ impl Overlays {
             unsafe { DestroyWindow(overlay.hwnd) };
         }
         self.tiles.clear();
-    }
-}
-
-fn apply_capture_affinity(hwnd: HWND, hide_from_capture: bool) {
-    let affinity = if hide_from_capture { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
-    unsafe {
-        SetWindowDisplayAffinity(hwnd, affinity);
     }
 }
 

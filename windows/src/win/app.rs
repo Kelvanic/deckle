@@ -184,13 +184,7 @@ impl App {
             },
         }
         let visible = self.state.should_show_overlay(now);
-        self.overlays.sync(
-            visible,
-            self.state.paper(),
-            self.state.intensity(),
-            self.state.adjustments(),
-            self.state.hide_from_capture(),
-        );
+        self.overlays.sync(visible, self.state.paper(), self.state.intensity(), self.state.adjustments());
         self.tray.update(visible, &menu::tooltip(&self.state, now));
     }
 
@@ -204,7 +198,6 @@ impl App {
             Command::GrainScale(scale) => self.state.set_grain_scale(scale),
             Command::GrainStrength(strength) => self.state.set_grain_strength(strength),
             Command::MatteFinish(matte) => self.state.set_matte_finish(matte),
-            Command::ToggleHideFromCapture => self.state.toggle_hide_from_capture(),
             Command::Paper(id) => {
                 self.state.select_paper(id);
             }

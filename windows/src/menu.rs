@@ -24,7 +24,6 @@ pub enum Command {
     Toggle,
     Resume,
     Quit,
-    ToggleHideFromCapture,
     Snooze(u64),
     Intensity(f64),
     GrainScale(f64),
@@ -36,7 +35,6 @@ pub enum Command {
 const TOGGLE_ID: u32 = 1;
 const RESUME_ID: u32 = 2;
 const QUIT_ID: u32 = 3;
-const HIDE_FROM_CAPTURE_ID: u32 = 4;
 const SNOOZE_BASE: u32 = 100;
 const INTENSITY_BASE: u32 = 200;
 const GRAIN_SCALE_BASE: u32 = 300;
@@ -51,7 +49,6 @@ impl Command {
             Command::Toggle => TOGGLE_ID,
             Command::Resume => RESUME_ID,
             Command::Quit => QUIT_ID,
-            Command::ToggleHideFromCapture => HIDE_FROM_CAPTURE_ID,
             Command::Snooze(minutes) => {
                 SNOOZE_BASE + SNOOZE_MINUTES.iter().position(|&m| m == minutes).unwrap_or(0) as u32
             }
@@ -77,7 +74,6 @@ impl Command {
             TOGGLE_ID => Some(Command::Toggle),
             RESUME_ID => Some(Command::Resume),
             QUIT_ID => Some(Command::Quit),
-            HIDE_FROM_CAPTURE_ID => Some(Command::ToggleHideFromCapture),
             _ if id >= PAPER_BASE => {
                 index(PAPER_BASE).and_then(|i| PAPERS.get(i)).map(|paper| Command::Paper(paper.id))
             }
@@ -248,7 +244,6 @@ pub fn tray_menu(state: &State, now: SystemTime, hotkey_registered: bool) -> Vec
         enabled: true,
     });
 
-    items.push(action("Hide from screen capture", Command::ToggleHideFromCapture, state.hide_from_capture()));
     items.push(Item::Separator);
 
     if !hotkey_registered {
@@ -282,7 +277,7 @@ mod tests {
 
     #[test]
     fn every_command_id_round_trips_and_is_unique() {
-        let mut commands = vec![Command::Toggle, Command::Resume, Command::Quit, Command::ToggleHideFromCapture];
+        let mut commands = vec![Command::Toggle, Command::Resume, Command::Quit];
         commands.extend(SNOOZE_MINUTES.map(Command::Snooze));
         commands.extend(INTENSITY_STEPS.map(Command::Intensity));
         commands.extend(GRAIN_SCALES.map(Command::GrainScale));
@@ -313,7 +308,6 @@ mod tests {
         state.set_grain_scale(2.0);
         state.set_grain_strength(1.5);
         state.set_matte_finish(0.5);
-        state.toggle_hide_from_capture();
         let checked: Vec<Command> = actions(&tray_menu(&state, now(), true))
             .into_iter()
             .filter(|(_, _, checked)| *checked)
@@ -328,7 +322,6 @@ mod tests {
                 Command::GrainScale(2.0),
                 Command::GrainStrength(1.50),
                 Command::MatteFinish(0.50),
-                Command::ToggleHideFromCapture,
             ]
         );
     }

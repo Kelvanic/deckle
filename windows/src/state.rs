@@ -46,10 +46,6 @@ impl State {
         self.settings.matte_finish
     }
 
-    pub fn hide_from_capture(&self) -> bool {
-        self.settings.hide_from_capture
-    }
-
     pub fn adjustments(&self) -> GrainAdjustments {
         GrainAdjustments {
             scale: self.settings.grain_scale,
@@ -127,10 +123,6 @@ impl State {
         }
     }
 
-    pub fn toggle_hide_from_capture(&mut self) {
-        self.settings.hide_from_capture = !self.settings.hide_from_capture;
-    }
-
     pub fn select_paper(&mut self, id: &str) -> bool {
         match papers::find(id) {
             Some(paper) => {
@@ -200,7 +192,7 @@ mod tests {
     }
 
     #[test]
-    fn grain_matte_and_capture_changes_are_validated() {
+    fn grain_and_matte_changes_are_validated() {
         let mut state = State::new(Settings::default());
         state.set_grain_scale(3.6);
         assert_eq!(state.grain_scale(), 4.0);
@@ -217,9 +209,6 @@ mod tests {
         state.set_matte_finish(-0.5);
         assert_eq!(state.matte_finish(), 0.0);
 
-        assert!(!state.hide_from_capture());
-        state.toggle_hide_from_capture();
-        assert!(state.hide_from_capture());
         assert_eq!(state.adjustments(), GrainAdjustments { scale: 4.0, strength: 0.25, matte: 0.0 });
     }
 }
