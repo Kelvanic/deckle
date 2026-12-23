@@ -18,14 +18,17 @@
 "A new version is ready to install." = "新版本已準備好安裝。";
 "A softer\nside of screen." = "讓螢幕\n柔和一點。";
 "Active Displays" = "已連接的顯示器";
+"Add App Setup…" = "加入 App 配置…";
 "Add App…" = "加入應用程式…";
 "Age-warmed amber grain" = "歲月溫潤的琥珀紋理";
 "All" = "全部";
 "App Rules" = "應用程式規則";
+"App setups" = "App 配置";
 "Appearance & contrast" = "外觀與對比度";
 "Apply %@: paper, intensity, grain and matte" = "套用 %@：紙張、強度、紋理與霧面效果";
 "Artist Canvas" = "畫布";
 "At home on your Mac." = "讓 Deckle 更合你意。";
+"Automatically switch desk setup when a chosen app is active." = "當所選 App 位於前景時自動切換桌面配置。";
 "Back to paper" = "恢復濾鏡";
 "Balanced" = "均衡";
 "Balanced gray, fine quiet grain" = "柔和灰色，細膩低調的紋理";
@@ -45,6 +48,7 @@
 "Checking…" = "正在檢查…";
 "Choose .decklepaper.json files" = "選擇 .decklepaper.json 檔案";
 "Choose apps for the rule list" = "選擇要加入規則清單的應用程式";
+"Choose apps to pair with a desk setup" = "選擇要關聯桌面配置的 App";
 "Choose which screens get the paper treatment." = "選擇需要紙張濾鏡的顯示器。";
 "Classic warm laid stock" = "經典暖色簾紋紙";
 "Clear" = "清除";

@@ -74,6 +74,7 @@ final class OverlayController {
         // activations. The listener is always on (cheap) so switching the
         // rule mode takes effect without restructuring observers.
         frontmostBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        AppState.shared.updateFrontmostApp(frontmostBundleID)
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
             object: nil,
@@ -83,6 +84,7 @@ final class OverlayController {
             let bundleID = app?.bundleIdentifier
             Task { @MainActor [weak self] in
                 self?.frontmostBundleID = bundleID
+                AppState.shared.updateFrontmostApp(bundleID)
                 self?.refresh()
             }
         }
@@ -144,15 +146,16 @@ final class OverlayController {
                 // Only visible overlays render: browsing papers or dragging
                 // grain controls while paused costs no tile synthesis. The
                 // texture is applied before a hidden window is shown.
-                window.apply(texture: state.effectiveTexture, adjustments: state.grainAdjustments)
+                window.apply(texture: state.effectiveTexture, adjustments: state.effectiveGrainAdjustments)
+                let targetIntensity = CGFloat(state.effectiveIntensity)
                 if window.isVisible {
                     // Already showing (e.g. slider drag): track directly,
                     // animating every tick would lag behind the slider.
-                    window.setIntensity(CGFloat(state.intensity))
+                    window.setIntensity(targetIntensity)
                 } else {
                     window.alphaValue = 0
                     window.orderFrontRegardless()
-                    window.fade(to: CGFloat(state.intensity))
+                    window.fade(to: targetIntensity)
                 }
             } else if window.isVisible {
                 window.fade(to: 0, completion: { [weak window] in

@@ -18,14 +18,17 @@
 "A new version is ready to install." = "Eine neue Version ist zur Installation bereit.";
 "A softer\nside of screen." = "Ein sanfterer\nBildschirm.";
 "Active Displays" = "Aktive Bildschirme";
+"Add App Setup…" = "App-Setup hinzufügen…";
 "Add App…" = "App hinzufügen…";
 "Age-warmed amber grain" = "Gealterte bernsteinfarbene Körnung";
 "All" = "Alle";
 "App Rules" = "App-Regeln";
+"App setups" = "App-Setups";
 "Appearance & contrast" = "Aussehen & Kontrast";
 "Apply %@: paper, intensity, grain and matte" = "%@ anwenden: Papier, Filterstärke, Körnung und Mattierung";
 "Artist Canvas" = "Künstlerleinwand";
 "At home on your Mac." = "Deckle nach deinem Geschmack.";
+"Automatically switch desk setup when a chosen app is active." = "Wechselt das Schreibtisch-Setup automatisch, wenn eine ausgewählte App aktiv ist.";
 "Back to paper" = "Filter wieder anzeigen";
 "Balanced" = "Ausgewogen";
 "Balanced gray, fine quiet grain" = "Ausgewogenes Grau, feine dezente Körnung";
@@ -45,6 +48,7 @@
 "Checking…" = "Wird geprüft…";
 "Choose .decklepaper.json files" = ".decklepaper.json-Dateien auswählen";
 "Choose apps for the rule list" = "Wähle die Apps für die Regelliste";
+"Choose apps to pair with a desk setup" = "Apps für ein Schreibtisch-Setup auswählen";
 "Choose which screens get the paper treatment." = "Wähle die Bildschirme für den Papierfilter.";
 "Classic warm laid stock" = "Klassisches Vergé-Papier in warmen Tönen";
 "Clear" = "Löschen";

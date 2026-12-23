@@ -327,8 +327,91 @@ struct QuickControlsView: View {
                         .foregroundStyle(.tertiary)
                 }
             }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("App setups"))
+                    .font(.system(size: 11, weight: .semibold))
+
+                if state.appDeskBindings.isEmpty {
+                    Text(L("Automatically switch desk setup when a chosen app is active."))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                } else {
+                    ScrollView {
+                        VStack(spacing: 4) {
+                            ForEach(state.appDeskBindings) { binding in
+                                HStack(spacing: 6) {
+                                    Text(binding.appName)
+                                        .font(.system(size: 11))
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                    Spacer(minLength: 4)
+                                    Picker("", selection: appSetupBinding(for: binding)) {
+                                        ForEach(state.deskSetups) { setup in
+                                            Text(setup.displayName).tag(setup.id)
+                                        }
+                                    }
+                                    .labelsHidden()
+                                    .pickerStyle(.menu)
+                                    .controlSize(.small)
+                                    .frame(maxWidth: 110)
+
+                                    Button {
+                                        state.setAppDeskBinding(bundleID: binding.bundleID, appName: binding.appName, setupID: nil)
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundStyle(.tertiary)
+                                            .font(.system(size: 12))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(LF("Remove %@", binding.appName))
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.primary.opacity(0.04))
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 100)
+                }
+
+                Button(L("Add App Setup…")) { addAppDeskBinding() }
+                    .controlSize(.small)
+                    .disabled(state.deskSetups.isEmpty)
+            }
         }
         .disabled(!state.isEnabled)
+    }
+
+    private func appSetupBinding(for entry: AppState.AppDeskBinding) -> Binding<UUID> {
+        Binding(
+            get: { entry.setupID },
+            set: { newSetupID in
+                state.setAppDeskBinding(bundleID: entry.bundleID, appName: entry.appName, setupID: newSetupID)
+            }
+        )
+    }
+
+    private func addAppDeskBinding() {
+        guard let defaultSetup = state.deskSetups.first else { return }
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = true
+        panel.message = L("Choose apps to pair with a desk setup")
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier else { continue }
+            let name = (bundle.infoDictionary?["CFBundleDisplayName"] as? String)
+                ?? (bundle.infoDictionary?["CFBundleName"] as? String)
+                ?? url.deletingPathExtension().lastPathComponent
+            if !state.appDeskBindings.contains(where: { $0.bundleID == id }) {
+                state.setAppDeskBinding(bundleID: id, appName: name, setupID: defaultSetup.id)
+            }
+        }
     }
 
     private func addRuleApp() {
