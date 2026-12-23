@@ -40,6 +40,16 @@ final class AppState: ObservableObject {
         didSet { defaults.set(hideFromCapture, forKey: Keys.hideFromCapture) }
     }
 
+    /// When on, hides the paper overlay while macOS Low Power Mode is active.
+    @Published var pauseInLowPowerMode: Bool {
+        didSet { defaults.set(pauseInLowPowerMode, forKey: Keys.pauseInLowPowerMode) }
+    }
+
+    /// When on, hides the paper overlay while running on battery power.
+    @Published var pauseOnBattery: Bool {
+        didSet { defaults.set(pauseOnBattery, forKey: Keys.pauseOnBattery) }
+    }
+
     /// Grain size multiplier (0.5 fine … 4 grainy), applied to every texture.
     @Published var grainScale: Double {
         didSet { defaults.set(grainScale, forKey: Keys.grainScale) }
@@ -197,9 +207,23 @@ final class AppState: ObservableObject {
         return true
     }
 
-    func overlayIsVisible(on displayID: String, frontmost bundleID: String?) -> Bool {
+    func powerPolicyAllows(lowPowerMode: Bool, onBattery: Bool) -> Bool {
+        if pauseInLowPowerMode && lowPowerMode { return false }
+        if pauseOnBattery && onBattery { return false }
+        return true
+    }
+
+    func overlayIsVisible(
+        on displayID: String,
+        frontmost bundleID: String?,
+        lowPowerMode: Bool = false,
+        onBattery: Bool = false
+    ) -> Bool {
         !excludedDisplays.contains(displayID) && !isComparingOriginal
-            && (previewPaper != nil || (shouldShowOverlay && appRuleAllows(frontmost: bundleID)))
+            && (previewPaper != nil
+                || (shouldShowOverlay
+                    && appRuleAllows(frontmost: bundleID)
+                    && powerPolicyAllows(lowPowerMode: lowPowerMode, onBattery: onBattery)))
     }
 
     var texture: TexturePreset {
@@ -239,6 +263,8 @@ final class AppState: ObservableObject {
         static let texture = "textureID"
         static let excluded = "excludedDisplays"
         static let hideFromCapture = "hideFromCapture"
+        static let pauseInLowPowerMode = "pauseInLowPowerMode"
+        static let pauseOnBattery = "pauseOnBattery"
         static let grainScale = "grainScale"
         static let grainStrength = "grainStrength"
         static let matteStrength = "matteStrength"
@@ -264,6 +290,8 @@ final class AppState: ObservableObject {
         textureID = defaults.string(forKey: Keys.texture) ?? TexturePreset.all[0].id
         excludedDisplays = Set(defaults.stringArray(forKey: Keys.excluded) ?? [])
         hideFromCapture = defaults.bool(forKey: Keys.hideFromCapture)
+        pauseInLowPowerMode = defaults.bool(forKey: Keys.pauseInLowPowerMode)
+        pauseOnBattery = defaults.bool(forKey: Keys.pauseOnBattery)
         grainScale = defaults.object(forKey: Keys.grainScale) as? Double ?? 1.0
         grainStrength = defaults.object(forKey: Keys.grainStrength) as? Double ?? 1.0
         matteStrength = defaults.object(forKey: Keys.matteStrength) as? Double ?? 0.0
