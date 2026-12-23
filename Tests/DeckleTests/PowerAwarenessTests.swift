@@ -92,6 +92,45 @@ final class PowerAwarenessTests: XCTestCase {
         XCTAssertTrue(state.isEffectivelyActive)
     }
 
+    @MainActor
+    func testURLCommandsHandlePowerPause() throws {
+        let suite = "DecklePowerURLCommandsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let state = AppState(defaults: defaults)
+        state.isEnabled = true
+        state.pauseOnBattery = true
+        state.isOnBattery = true
+        XCTAssertTrue(state.isPowerPaused)
+
+        // deckle://toggle while power-paused shows the paper instead of disabling Deckle.
+        URLCommands.handle(try XCTUnwrap(URL(string: "deckle://toggle")), state: state)
+        XCTAssertTrue(state.isEnabled)
+        XCTAssertFalse(state.isPowerPaused)
+        XCTAssertTrue(state.isEffectivelyActive)
+
+        // Calling toggle again pauses Deckle as usual.
+        URLCommands.handle(try XCTUnwrap(URL(string: "deckle://toggle")), state: state)
+        XCTAssertFalse(state.isEnabled)
+
+        // Re-enter battery pause and verify deckle://on shows the paper.
+        state.isEnabled = true
+        XCTAssertTrue(state.isPowerPaused)
+        URLCommands.handle(try XCTUnwrap(URL(string: "deckle://on")), state: state)
+        XCTAssertTrue(state.isEnabled)
+        XCTAssertFalse(state.isPowerPaused)
+        XCTAssertTrue(state.isEffectivelyActive)
+
+        // Re-trigger battery transition and verify deckle://resume clears power pause.
+        state.isOnBattery = false
+        state.isOnBattery = true
+        XCTAssertTrue(state.isPowerPaused)
+        URLCommands.handle(try XCTUnwrap(URL(string: "deckle://resume")), state: state)
+        XCTAssertFalse(state.isPowerPaused)
+        XCTAssertTrue(state.isEffectivelyActive)
+    }
+
     func testPowerStringsExistInAllLocalizationCatalogs() throws {
         let required = [
             "Pause in Low Power Mode",
