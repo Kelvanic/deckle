@@ -209,8 +209,12 @@
 "Paper missing" = "Бумага отсутствует";
 "Parchment Grain" = "Фактура пергамента";
 "Pattern Load" = "Плотность узора";
+"Pause in Low Power Mode" = "Пауза в режиме энергосбережения";
+"Pause on battery power" = "Пауза при работе от аккумулятора";
 "Pause paper" = "Приостановить фильтр";
 "Paused" = "Приостановлено";
+"Paused in Low Power Mode" = "На паузе (энергосбережение)";
+"Paused on battery" = "На паузе (аккумулятор)";
 "Pet mood" = "Настроение питомца";
 "Pet size" = "Размер питомца";
 "Pets" = "Питомцы";

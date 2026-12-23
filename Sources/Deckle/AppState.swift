@@ -12,7 +12,10 @@ final class AppState: ObservableObject {
     }
 
     @Published var isEnabled: Bool {
-        didSet { defaults.set(isEnabled, forKey: Keys.enabled) }
+        didSet {
+            defaults.set(isEnabled, forKey: Keys.enabled)
+            if !isEnabled { powerPauseOverridden = false }
+        }
     }
 
     /// Overall overlay opacity (drives the overlay windows' alphaValue).
@@ -42,12 +45,58 @@ final class AppState: ObservableObject {
 
     /// When on, hides the paper overlay while macOS Low Power Mode is active.
     @Published var pauseInLowPowerMode: Bool {
-        didSet { defaults.set(pauseInLowPowerMode, forKey: Keys.pauseInLowPowerMode) }
+        didSet {
+            defaults.set(pauseInLowPowerMode, forKey: Keys.pauseInLowPowerMode)
+            if pauseInLowPowerMode { powerPauseOverridden = false }
+        }
     }
 
     /// When on, hides the paper overlay while running on battery power.
     @Published var pauseOnBattery: Bool {
-        didSet { defaults.set(pauseOnBattery, forKey: Keys.pauseOnBattery) }
+        didSet {
+            defaults.set(pauseOnBattery, forKey: Keys.pauseOnBattery)
+            if pauseOnBattery { powerPauseOverridden = false }
+        }
+    }
+
+    enum PowerPauseReason: Equatable {
+        case lowPowerMode
+        case battery
+    }
+
+    /// Live macOS power states updated by `OverlayController`; never persisted.
+    @Published var isLowPowerMode = false {
+        didSet {
+            if isLowPowerMode != oldValue { powerPauseOverridden = false }
+        }
+    }
+
+    @Published var isOnBattery = false {
+        didSet {
+            if isOnBattery != oldValue { powerPauseOverridden = false }
+        }
+    }
+
+    /// Transient user override for the current power-pause condition; resets
+    /// whenever the power state changes or Deckle is paused.
+    @Published private(set) var powerPauseOverridden = false
+
+    var powerPauseReason: PowerPauseReason? {
+        guard !powerPauseOverridden else { return nil }
+        if pauseInLowPowerMode && isLowPowerMode { return .lowPowerMode }
+        if pauseOnBattery && isOnBattery { return .battery }
+        return nil
+    }
+
+    var isPowerPaused: Bool { shouldShowOverlay && powerPauseReason != nil }
+
+    /// True while the overlay is active and not hidden by comparison or power policy.
+    var isEffectivelyActive: Bool { shouldShowOverlay && !isComparingOriginal && !isPowerPaused }
+
+    func resumeFromPowerPause() {
+        if powerPauseReason != nil {
+            powerPauseOverridden = true
+        }
     }
 
     /// Grain size multiplier (0.5 fine … 4 grainy), applied to every texture.
@@ -207,17 +256,18 @@ final class AppState: ObservableObject {
         return true
     }
 
-    func powerPolicyAllows(lowPowerMode: Bool, onBattery: Bool) -> Bool {
-        if pauseInLowPowerMode && lowPowerMode { return false }
-        if pauseOnBattery && onBattery { return false }
+    func powerPolicyAllows(lowPowerMode: Bool? = nil, onBattery: Bool? = nil) -> Bool {
+        if powerPauseOverridden { return true }
+        if pauseInLowPowerMode && (lowPowerMode ?? isLowPowerMode) { return false }
+        if pauseOnBattery && (onBattery ?? isOnBattery) { return false }
         return true
     }
 
     func overlayIsVisible(
         on displayID: String,
         frontmost bundleID: String?,
-        lowPowerMode: Bool = false,
-        onBattery: Bool = false
+        lowPowerMode: Bool? = nil,
+        onBattery: Bool? = nil
     ) -> Bool {
         !excludedDisplays.contains(displayID) && !isComparingOriginal
             && (previewPaper != nil

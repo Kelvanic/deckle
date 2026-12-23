@@ -63,6 +63,7 @@ Not a calibrated blue-light filter — a *matte texture* overlay. Choose a smoot
 - **Automation** — `deckle://` URL commands work from Shortcuts, Raycast, Alfred, cron, or Terminal
 - **Capture privacy** — optionally hide the texture from macOS screenshots and recordings while it stays visible to you. macOS provides no guaranteed opt-out, so some screen-sharing and recording apps may still capture it
 - **Snooze** for 15 min, 30 min, 1 hour, or 2 hours, then resume automatically. Quitting Deckle ends a snooze.
+- **Power awareness** — optionally pause the paper automatically while macOS Low Power Mode is active or when running on battery power (Controls → Settings). Event-driven with zero polling; clicking **Enable paper** or pressing `⌥⌘P` temporarily resumes until the power state changes.
 - **Multi-monitor support** — one overlay per display; include or exclude each display under Controls → Displays
 - **Launch at login** — available in the bundled app
 - **Click-through and static** — each display repeats one small texture tile into a WindowServer backing store. The backing store follows the display resolution; the texture caches remain bounded, and nothing is redrawn per frame. A paused overlay does no rendering at all. A pet is one small window: a retained layer tree posed by one coalesced timer, stopped entirely while pets are off, hidden, or the display sleeps.
@@ -192,7 +193,6 @@ screen geometry, and live overlay behavior in the bundled app.
 
 ## Roadmap
 
-- [Battery auto-disable & Low Power Mode awareness](https://github.com/Kelvanic/deckle/issues/17)
 - [Built-in sunrise/sunset scheduling](https://github.com/Kelvanic/deckle/issues/19) (today: use a Shortcuts automation or cron with `deckle://on`)
 - [Custom snooze durations](https://github.com/Kelvanic/deckle/issues/18)
 

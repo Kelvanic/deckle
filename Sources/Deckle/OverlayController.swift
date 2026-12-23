@@ -11,8 +11,6 @@ final class OverlayController {
     private var windows: [CGDirectDisplayID: OverlayWindow] = [:]
     private var cancellables: Set<AnyCancellable> = []
     private var frontmostBundleID: String?
-    private var isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-    private var isOnBattery = false
     private var powerSourceRunLoopSource: CFRunLoopSource?
 
     private init() {}
@@ -49,8 +47,8 @@ final class OverlayController {
         }
 
         // Event-driven Low Power Mode and battery state: zero polling.
-        isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-        isOnBattery = Self.detectBatteryPower()
+        AppState.shared.isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        AppState.shared.isOnBattery = Self.detectBatteryPower()
         NotificationCenter.default.addObserver(
             forName: Notification.Name.NSProcessInfoPowerStateDidChange,
             object: nil,
@@ -58,7 +56,7 @@ final class OverlayController {
         ) { [weak self] _ in
             let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
             Task { @MainActor [weak self] in
-                self?.isLowPowerMode = lowPower
+                AppState.shared.isLowPowerMode = lowPower
                 self?.refresh()
             }
         }
@@ -94,8 +92,8 @@ final class OverlayController {
 
     private func handlePowerSourceChange() {
         let onBattery = Self.detectBatteryPower()
-        guard onBattery != isOnBattery else { return }
-        isOnBattery = onBattery
+        guard onBattery != AppState.shared.isOnBattery else { return }
+        AppState.shared.isOnBattery = onBattery
         refresh()
     }
 
@@ -120,12 +118,7 @@ final class OverlayController {
             // you have to be able to judge a draft while the overlay is off — but
             // still honours per-display exclusions, so the preview lands exactly
             // where the finished paper would.
-            let visible = state.overlayIsVisible(
-                on: String(displayID),
-                frontmost: frontmostBundleID,
-                lowPowerMode: isLowPowerMode,
-                onBattery: isOnBattery
-            )
+            let visible = state.overlayIsVisible(on: String(displayID), frontmost: frontmostBundleID)
 
             // .none removes the overlay from screenshots/recordings while it
             // stays visible on the physical display. Changing sharingType on

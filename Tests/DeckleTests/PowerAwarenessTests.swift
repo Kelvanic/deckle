@@ -48,4 +48,63 @@ final class PowerAwarenessTests: XCTestCase {
         state.excludedDisplays.insert("1")
         XCTAssertFalse(state.overlayIsVisible(on: "1", frontmost: nil, lowPowerMode: true, onBattery: true))
     }
+
+    @MainActor
+    func testExposedPowerPausedStateReasonAndTemporaryResume() throws {
+        let suite = "DecklePowerPausedUIStateTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let state = AppState(defaults: defaults)
+        state.isEnabled = true
+        state.pauseOnBattery = true
+        state.pauseInLowPowerMode = true
+
+        XCTAssertFalse(state.isPowerPaused)
+        XCTAssertNil(state.powerPauseReason)
+        XCTAssertTrue(state.isEffectivelyActive)
+
+        state.isOnBattery = true
+        XCTAssertTrue(state.shouldShowOverlay)
+        XCTAssertTrue(state.isPowerPaused)
+        XCTAssertEqual(state.powerPauseReason, .battery)
+        XCTAssertFalse(state.isEffectivelyActive)
+        XCTAssertFalse(state.overlayIsVisible(on: "1", frontmost: nil))
+
+        // Low Power Mode takes precedence over battery when both apply.
+        state.isLowPowerMode = true
+        XCTAssertEqual(state.powerPauseReason, .lowPowerMode)
+
+        // User can temporarily resume without mutating saved preferences.
+        state.resumeFromPowerPause()
+        XCTAssertFalse(state.isPowerPaused)
+        XCTAssertTrue(state.isEffectivelyActive)
+        XCTAssertTrue(state.overlayIsVisible(on: "1", frontmost: nil))
+        XCTAssertTrue(state.pauseOnBattery)
+        XCTAssertTrue(state.pauseInLowPowerMode)
+
+        // Power-state transitions clear the temporary override for the next cycle.
+        state.isLowPowerMode = false
+        XCTAssertTrue(state.isPowerPaused)
+        XCTAssertEqual(state.powerPauseReason, .battery)
+        state.isOnBattery = false
+        XCTAssertFalse(state.isPowerPaused)
+        XCTAssertTrue(state.isEffectivelyActive)
+    }
+
+    func testPowerStringsExistInAllLocalizationCatalogs() throws {
+        let required = [
+            "Pause in Low Power Mode",
+            "Pause on battery power",
+            "Paused in Low Power Mode",
+            "Paused on battery",
+        ]
+        for language in AppLanguage.allCases {
+            let path = try XCTUnwrap(language.bundle.path(forResource: "Localizable", ofType: "strings"))
+            let catalog = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String])
+            for key in required {
+                XCTAssertNotNil(catalog[key], "Missing '\(key)' in \(language.rawValue)")
+            }
+        }
+    }
 }
