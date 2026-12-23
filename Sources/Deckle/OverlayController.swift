@@ -12,6 +12,7 @@ final class OverlayController {
     private var cancellables: Set<AnyCancellable> = []
     private var frontmostBundleID: String?
     private var powerSourceRunLoopSource: CFRunLoopSource?
+    private var appearanceObservation: NSKeyValueObservation?
 
     private init() {}
 
@@ -86,6 +87,21 @@ final class OverlayController {
                 self?.frontmostBundleID = bundleID
                 AppState.shared.updateFrontmostApp(bundleID)
                 self?.refresh()
+            }
+        }
+
+        // Supported KVO on NSApp.effectiveAppearance: zero polling, fires on
+        // launch (.initial) and on system Light/Dark switches (.new).
+        appearanceObservation = NSApplication.shared.observe(
+            \.effectiveAppearance,
+            options: [.initial, .new]
+        ) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                let isDark = NSApplication.shared.effectiveAppearance
+                    .bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                if AppState.shared.handleSystemAppearance(isDark ? .dark : .light) {
+                    self?.refresh()
+                }
             }
         }
 

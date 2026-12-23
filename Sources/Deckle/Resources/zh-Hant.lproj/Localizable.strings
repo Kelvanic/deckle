@@ -82,6 +82,7 @@
 "Custom paper" = "自訂紙張";
 "DESKTOP PETS" = "桌面寵物";
 "Dark" = "深色";
+"Dark appearance" = "深色外觀";
 "Dark paper" = "深色紙張";
 "Deckle %@ is available" = "Deckle %@ 已發布";
 "Deckle, paper off" = "Deckle，紙張已關閉";
@@ -162,6 +163,7 @@
 "Let your paper follow the way you work." = "按你的工作習慣設定濾鏡。";
 "Library" = "紙張庫";
 "Light" = "淺色";
+"Light appearance" = "淺色外觀";
 "Light, dark, textured, or entirely your own." = "淺色、深色、紋理，或親手製作。";
 "Linen Veil" = "亞麻薄紗";
 "Live on screen — this window is under the overlay too." = "正在螢幕上預覽，本視窗也會套用濾鏡。";
@@ -193,6 +195,7 @@
 "No papers matching “%@”" = "沒有找到與“%@”匹配的紙張";
 "Nordic Sky" = "北歐天空";
 "Normal" = "標準";
+"Off" = "關閉";
 "On your desk" = "已在桌面上";
 "Only…" = "僅限…";
 "Open release page" = "開啟版本發布頁面";

@@ -460,6 +460,24 @@ struct QuickControlsView: View {
             .pickerStyle(.menu)
             .font(.system(size: 12))
 
+            Picker(L("Light appearance"), selection: $state.lightModeSetupID) {
+                Text(L("Off")).tag(UUID?.none)
+                ForEach(state.deskSetups) { setup in
+                    Text(setup.displayName).tag(Optional(setup.id))
+                }
+            }
+            .pickerStyle(.menu)
+            .font(.system(size: 12))
+
+            Picker(L("Dark appearance"), selection: $state.darkModeSetupID) {
+                Text(L("Off")).tag(UUID?.none)
+                ForEach(state.deskSetups) { setup in
+                    Text(setup.displayName).tag(Optional(setup.id))
+                }
+            }
+            .pickerStyle(.menu)
+            .font(.system(size: 12))
+
             Divider()
 
             // App version and update status row

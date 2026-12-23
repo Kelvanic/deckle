@@ -82,6 +82,7 @@
 "Custom paper" = "Eigenes Papier";
 "DESKTOP PETS" = "DESKTOP-BEGLEITER";
 "Dark" = "Dunkel";
+"Dark appearance" = "Dunkles Erscheinungsbild";
 "Dark paper" = "Dunkles Papier";
 "Deckle %@ is available" = "Deckle %@ ist verfügbar";
 "Deckle, paper off" = "Deckle, Papier aus";
@@ -162,6 +163,7 @@
 "Let your paper follow the way you work." = "Passe den Filter an deine Apps an.";
 "Library" = "Bibliothek";
 "Light" = "Hell";
+"Light appearance" = "Helles Erscheinungsbild";
 "Light, dark, textured, or entirely your own." = "Hell, dunkel, strukturiert oder ganz nach deinen Wünschen.";
 "Linen Veil" = "Leinenschleier";
 "Live on screen — this window is under the overlay too." = "Live-Vorschau: Der Filter liegt auch über diesem Fenster.";
@@ -193,6 +195,7 @@
 "No papers matching “%@”" = "Keine Papiere passen zu „%@“";
 "Nordic Sky" = "Nordischer Himmel";
 "Normal" = "Normal";
+"Off" = "Aus";
 "On your desk" = "Auf deinem Schreibtisch";
 "Only…" = "Nur…";
 "Open release page" = "Release-Seite öffnen";

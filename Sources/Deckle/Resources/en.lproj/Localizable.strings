@@ -82,6 +82,7 @@
 "Custom paper" = "Custom paper";
 "DESKTOP PETS" = "DESKTOP PETS";
 "Dark" = "Dark";
+"Dark appearance" = "Dark appearance";
 "Dark paper" = "Dark paper";
 "Deckle %@ is available" = "Deckle %@ is available";
 "Deckle, paper off" = "Deckle, paper off";
@@ -162,6 +163,7 @@
 "Let your paper follow the way you work." = "Let your paper follow the way you work.";
 "Library" = "Library";
 "Light" = "Light";
+"Light appearance" = "Light appearance";
 "Light, dark, textured, or entirely your own." = "Light, dark, textured, or entirely your own.";
 "Linen Veil" = "Linen Veil";
 "Live on screen — this window is under the overlay too." = "Live on screen — this window is under the overlay too.";
@@ -193,6 +195,7 @@
 "No papers matching “%@”" = "No papers matching “%@”";
 "Nordic Sky" = "Nordic Sky";
 "Normal" = "Normal";
+"Off" = "Off";
 "On your desk" = "On your desk";
 "Only…" = "Only…";
 "Open release page" = "Open release page";

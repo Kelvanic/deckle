@@ -82,6 +82,7 @@
 "Custom paper" = "カスタムの紙";
 "DESKTOP PETS" = "デスクトップペット";
 "Dark" = "濃色";
+"Dark appearance" = "ダーク外観";
 "Dark paper" = "濃色の紙";
 "Deckle %@ is available" = "Deckle %@ を利用できます";
 "Deckle, paper off" = "Deckle、紙：オフ";
@@ -162,6 +163,7 @@
 "Let your paper follow the way you work." = "使うアプリに合わせてフィルターを表示します。";
 "Library" = "ライブラリ";
 "Light" = "淡色";
+"Light appearance" = "ライト外観";
 "Light, dark, textured, or entirely your own." = "淡色、濃色、豊かな質感。自分だけの紙も作れます。";
 "Linen Veil" = "リネンベール";
 "Live on screen — this window is under the overlay too." = "画面上でプレビュー中です。このウィンドウにもフィルターを適用しています。";
@@ -193,6 +195,7 @@
 "No papers matching “%@”" = "「%@」に一致する紙がありません";
 "Nordic Sky" = "ノルディック・スカイ";
 "Normal" = "標準";
+"Off" = "オフ";
 "On your desk" = "デスクに表示中";
 "Only…" = "限定…";
 "Open release page" = "リリースページを開く";
