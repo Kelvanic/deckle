@@ -7,27 +7,63 @@
 
 use super::app;
 use crate::papers::Paper;
-use crate::renderer::{self, Tile};
+use crate::renderer::{self, GrainAdjustments, Tile};
+use crate::state;
 use std::ptr::{null, null_mut};
-use windows_sys::core::{w, PCWSTR};
+use windows_sys::core::{s, w, PCWSTR};
 use windows_sys::Win32::Foundation::{BOOL, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, TRUE, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, EnumDisplayMonitors, GetDC, GetMonitorInfoW,
     ReleaseDC, SelectObject, AC_SRC_ALPHA, AC_SRC_OVER, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION,
     DIB_RGB_COLORS, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
 };
+use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, RegisterClassW, SetWindowPos, ShowWindow, UpdateLayeredWindow,
-    HTTRANSPARENT, HWND_TOPMOST, MA_NOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SW_HIDE,
-    SW_SHOWNOACTIVATE, ULW_ALPHA, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_MOUSEACTIVATE, WM_NCHITTEST, WNDCLASSW,
-    WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, RegisterClassW, SetWindowDisplayAffinity, SetWindowPos, ShowWindow,
+    UpdateLayeredWindow, HTTRANSPARENT, HWND_TOPMOST, MA_NOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
+    SWP_NOSIZE, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WM_DISPLAYCHANGE,
+    WM_DPICHANGED, WM_MOUSEACTIVATE, WM_NCHITTEST, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
 const CLASS: PCWSTR = w!("DeckleOverlay");
 
 /// Overlay tiles kept rendered: enough for two monitors at different scales.
 const TILE_CACHE_CAPACITY: usize = 2;
+
+#[repr(C)]
+struct OsVersionInfoW {
+    dw_os_version_info_size: u32,
+    dw_major_version: u32,
+    dw_minor_version: u32,
+    dw_build_number: u32,
+    dw_platform_id: u32,
+    sz_csd_version: [u16; 128],
+}
+
+/// Queries the true OS build via `ntdll!RtlGetVersion` (unaffected by version
+/// lies for unmanifested executables). Returns `false` if the version cannot be
+/// determined or is below Windows 10 version 2004 (build 19041), where
+/// `WDA_EXCLUDEFROMCAPTURE` degrades to `WDA_MONITOR` and blanks captures.
+pub(super) fn os_supports_capture_exclusion() -> bool {
+    unsafe {
+        let ntdll = GetModuleHandleW(w!("ntdll.dll"));
+        if ntdll.is_null() {
+            return false;
+        }
+        let Some(proc) = GetProcAddress(ntdll, s!("RtlGetVersion")) else {
+            return false;
+        };
+        let rtl_get_version: unsafe extern "system" fn(*mut OsVersionInfoW) -> i32 = std::mem::transmute(proc);
+        let mut info: OsVersionInfoW = std::mem::zeroed();
+        info.dw_os_version_info_size = std::mem::size_of::<OsVersionInfoW>() as u32;
+        if rtl_get_version(&mut info) != 0 {
+            return false;
+        }
+        state::os_supports_capture_exclusion(info.dw_major_version, info.dw_build_number)
+    }
+}
 
 pub(super) fn register_class(instance: HINSTANCE) -> bool {
     let class = WNDCLASSW {
@@ -75,11 +111,14 @@ struct Monitor {
     scale: usize,
 }
 
+type TileKey = (&'static str, usize, (u64, u64, u64));
+
 /// What a window currently shows; repainting is skipped while it matches.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct Content {
     paper: &'static str,
     scale: usize,
+    adjustments: (u64, u64, u64),
     bounds: Bounds,
 }
 
@@ -88,14 +127,15 @@ struct Overlay {
     device: Vec<u16>,
     content: Option<Content>,
     alpha: u8,
+    hide_from_capture: bool,
     shown: bool,
 }
 
 pub(super) struct Overlays {
     instance: HINSTANCE,
     windows: Vec<Overlay>,
-    /// BGRA tiles keyed by paper id and scale, least recently used first.
-    tiles: Vec<(&'static str, usize, Tile)>,
+    /// BGRA tiles keyed by paper id, scale, and adjustments, LRU first.
+    tiles: Vec<(TileKey, Tile)>,
 }
 
 impl Overlays {
@@ -105,7 +145,17 @@ impl Overlays {
 
     /// Matches the windows to the connected monitors and shows or hides them.
     /// Hidden windows keep their last content, and nothing renders for them.
-    pub(super) fn sync(&mut self, visible: bool, paper: &'static Paper, intensity: f64) {
+    /// Returns `false` if `hide_from_capture` was requested and Windows rejected
+    /// `SetWindowDisplayAffinity` (or `UpdateLayeredWindow` conflicted with it),
+    /// after rolling back all overlays to `WDA_NONE` so the paper still renders.
+    pub(super) fn sync(
+        &mut self,
+        visible: bool,
+        paper: &'static Paper,
+        intensity: f64,
+        adjustments: GrainAdjustments,
+        hide_from_capture: bool,
+    ) -> bool {
         let monitors = monitors();
         self.windows.retain(|overlay| {
             let connected = monitors.iter().any(|monitor| monitor.device == overlay.device);
@@ -116,6 +166,8 @@ impl Overlays {
         });
 
         let alpha = (intensity.clamp(0.0, 1.0) * 255.0).round() as u8;
+        let mut capture_failed = false;
+
         for monitor in &monitors {
             let index = match self.windows.iter().position(|overlay| overlay.device == monitor.device) {
                 Some(index) => index,
@@ -126,6 +178,7 @@ impl Overlays {
                             device: monitor.device.clone(),
                             content: None,
                             alpha: 0,
+                            hide_from_capture: false,
                             shown: false,
                         });
                         self.windows.len() - 1
@@ -140,20 +193,48 @@ impl Overlays {
                     unsafe { ShowWindow(overlay.hwnd, SW_HIDE) };
                     overlay.shown = false;
                 }
+                if overlay.hide_from_capture && !hide_from_capture {
+                    let _ = apply_capture_affinity(overlay.hwnd, false);
+                    overlay.hide_from_capture = false;
+                }
                 continue;
             }
 
-            let content = Content { paper: paper.id, scale: monitor.scale, bounds: monitor.bounds };
+            let content = Content {
+                paper: paper.id,
+                scale: monitor.scale,
+                adjustments: adjustments.cache_key(),
+                bounds: monitor.bounds,
+            };
             if overlay.content != Some(content) {
-                let tile = cached_tile(&mut self.tiles, paper, monitor.scale);
-                if !paint(overlay.hwnd, monitor.bounds, tile, alpha) {
+                let tile = cached_tile(&mut self.tiles, paper, monitor.scale, adjustments);
+                let mut painted = paint(overlay.hwnd, monitor.bounds, tile, alpha);
+                if !painted && overlay.hide_from_capture {
+                    // Pre-24H2 Windows builds can fail UpdateLayeredWindow when
+                    // WDA_EXCLUDEFROMCAPTURE is set; clear affinity and retry.
+                    let _ = apply_capture_affinity(overlay.hwnd, false);
+                    overlay.hide_from_capture = false;
+                    capture_failed = true;
+                    painted = paint(overlay.hwnd, monitor.bounds, tile, alpha);
+                }
+                if !painted {
                     continue;
                 }
                 overlay.content = Some(content);
                 overlay.alpha = alpha;
             } else if overlay.alpha != alpha {
-                set_alpha(overlay.hwnd, alpha);
-                overlay.alpha = alpha;
+                let mut updated = set_alpha(overlay.hwnd, alpha);
+                if !updated && overlay.hide_from_capture {
+                    // Pre-24H2 Windows builds can fail UpdateLayeredWindow when
+                    // WDA_EXCLUDEFROMCAPTURE is set; clear affinity and retry.
+                    let _ = apply_capture_affinity(overlay.hwnd, false);
+                    overlay.hide_from_capture = false;
+                    capture_failed = true;
+                    updated = set_alpha(overlay.hwnd, alpha);
+                }
+                if updated {
+                    overlay.alpha = alpha;
+                }
             }
 
             if !overlay.shown {
@@ -161,7 +242,31 @@ impl Overlays {
                 overlay.shown = true;
             }
             raise(overlay.hwnd);
+
+            let want_hide = hide_from_capture && !capture_failed;
+            if overlay.hide_from_capture != want_hide {
+                if apply_capture_affinity(overlay.hwnd, want_hide) {
+                    overlay.hide_from_capture = want_hide;
+                } else if want_hide {
+                    // SetWindowDisplayAffinity failed (e.g. ERROR_NOT_ENOUGH_MEMORY
+                    // on layered windows prior to Windows 11 24H2).
+                    let _ = apply_capture_affinity(overlay.hwnd, false);
+                    overlay.hide_from_capture = false;
+                    capture_failed = true;
+                }
+            }
         }
+
+        if capture_failed {
+            for overlay in &mut self.windows {
+                if overlay.hide_from_capture {
+                    let _ = apply_capture_affinity(overlay.hwnd, false);
+                    overlay.hide_from_capture = false;
+                }
+            }
+        }
+
+        !capture_failed
     }
 
     /// Puts visible overlays back on top after another topmost window
@@ -180,17 +285,28 @@ impl Overlays {
     }
 }
 
-fn cached_tile<'a>(tiles: &'a mut Vec<(&'static str, usize, Tile)>, paper: &'static Paper, scale: usize) -> &'a Tile {
-    if let Some(index) = tiles.iter().position(|(id, s, _)| *id == paper.id && *s == scale) {
+fn apply_capture_affinity(hwnd: HWND, hide_from_capture: bool) -> bool {
+    let affinity = if hide_from_capture { WDA_EXCLUDEFROMCAPTURE } else { WDA_NONE };
+    unsafe { SetWindowDisplayAffinity(hwnd, affinity) != 0 }
+}
+
+fn cached_tile<'a>(
+    tiles: &'a mut Vec<(TileKey, Tile)>,
+    paper: &'static Paper,
+    scale: usize,
+    adjustments: GrainAdjustments,
+) -> &'a Tile {
+    let key = (paper.id, scale, adjustments.cache_key());
+    if let Some(index) = tiles.iter().position(|(k, _)| *k == key) {
         let entry = tiles.remove(index);
         tiles.push(entry);
     } else {
-        tiles.push((paper.id, scale, renderer::composite_tile(paper, scale).to_bgra()));
+        tiles.push((key, renderer::composite_tile_adjusted(paper, scale, adjustments).to_bgra()));
         if tiles.len() > TILE_CACHE_CAPACITY {
             tiles.remove(0);
         }
     }
-    &tiles[tiles.len() - 1].2
+    &tiles[tiles.len() - 1].1
 }
 
 fn monitors() -> Vec<Monitor> {
@@ -298,11 +414,9 @@ fn paint(hwnd: HWND, bounds: Bounds, tile: &Tile, alpha: u8) -> bool {
 }
 
 /// Changes only the window's overall opacity; its pixels stay as painted.
-fn set_alpha(hwnd: HWND, alpha: u8) {
+fn set_alpha(hwnd: HWND, alpha: u8) -> bool {
     let blend = blend(alpha);
-    unsafe {
-        UpdateLayeredWindow(hwnd, null_mut(), null(), null(), null_mut(), null(), 0, &blend, ULW_ALPHA);
-    }
+    unsafe { UpdateLayeredWindow(hwnd, null_mut(), null(), null(), null_mut(), null(), 0, &blend, ULW_ALPHA) != 0 }
 }
 
 fn raise(hwnd: HWND) {

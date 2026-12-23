@@ -17,15 +17,17 @@ A native Windows port of Deckle's core: the same deterministic paper texture ove
   - snooze for 15 minutes, 30 minutes, 1 hour, or 2 hours, or resume
   - pick a paper (quiet reading, light, or dark)
   - set the intensity (5–45%; the default is 22%)
+  - tune grain size (0.5x–4x), grain visibility (25%–200%), and matte finish (0%–100%)
+  - hide the overlay from screen captures (`WDA_EXCLUDEFROMCAPTURE`, disabled automatically below Windows 10 version 2004 or on builds where Windows rejects display affinity on layered windows such as pre-Windows 11 24H2)
 - **Ctrl+Alt+P** toggles the paper from any app. If another program already owns the shortcut, the menu says it is unavailable.
 - **Settings persist** in `%APPDATA%\Deckle\settings.ini`. A snooze is never saved, so quitting ends it, as on macOS.
 - **Idle is idle.** Nothing polls or animates. Deckle wakes only for menu clicks, the hotkey, a snooze ending, display changes, and other windows activating, so it can keep the paper on top.
 
-Not yet ported: Paper Mill and custom papers, importing `.decklepaper.json` files, desk setups, pets, per-app rules, grain and matte controls, capture privacy, `deckle://` automation, launch at login, and self-update.
+Not yet ported: Paper Mill and custom papers, importing `.decklepaper.json` files, desk setups, pets, per-app rules, per-monitor exclusions, `deckle://` automation, launch at login, and self-update.
 
 ## Build and run
 
-Requires Windows 10 version 1703 (Creators Update) or later and a Rust toolchain ([rustup](https://rustup.rs)).
+Requires Windows 10 version 1703 (Creators Update) or later and a Rust toolchain ([rustup](https://rustup.rs)). Capture hiding requires Windows 10 version 2004 or later (and Windows 11 24H2+ for `UpdateLayeredWindow` overlays; Deckle disables the option automatically if the OS rejects it).
 
 ```powershell
 cd windows
