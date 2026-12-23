@@ -14,11 +14,17 @@ pub struct Settings {
     pub enabled: bool,
     pub intensity: f64,
     pub paper_id: &'static str,
+    pub hide_from_capture: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { enabled: true, intensity: DEFAULT_INTENSITY, paper_id: papers::default_paper().id }
+        Self {
+            enabled: true,
+            intensity: DEFAULT_INTENSITY,
+            paper_id: papers::default_paper().id,
+            hide_from_capture: false,
+        }
     }
 }
 
@@ -55,6 +61,11 @@ impl Settings {
                         settings.paper_id = paper.id;
                     }
                 }
+                "hide_from_capture" => {
+                    if let Ok(hide) = value.parse() {
+                        settings.hide_from_capture = hide;
+                    }
+                }
                 _ => {}
             }
         }
@@ -63,8 +74,8 @@ impl Settings {
 
     pub fn serialize(&self) -> String {
         format!(
-            "# Deckle for Windows settings\nenabled={}\nintensity={}\npaper={}\n",
-            self.enabled, self.intensity, self.paper_id
+            "# Deckle for Windows settings\nenabled={}\nintensity={}\npaper={}\nhide_from_capture={}\n",
+            self.enabled, self.intensity, self.paper_id, self.hide_from_capture
         )
     }
 
@@ -96,18 +107,19 @@ mod tests {
 
     #[test]
     fn round_trips() {
-        let settings = Settings { enabled: false, intensity: 0.3, paper_id: "carbon-ledger" };
+        let settings = Settings { enabled: false, intensity: 0.3, paper_id: "carbon-ledger", hide_from_capture: true };
         assert_eq!(Settings::parse(&settings.serialize()), settings);
     }
 
     #[test]
     fn invalid_values_fall_back_without_losing_the_rest() {
-        let settings = Settings::parse("enabled=maybe\nintensity=NaN\npaper=nope\nextra=1\n");
+        let settings = Settings::parse("enabled=maybe\nintensity=NaN\npaper=nope\nhide_from_capture=yes\nextra=1\n");
         assert_eq!(settings, Settings::default());
-        let settings = Settings::parse("  intensity = 9 \n paper = espresso\nenabled=false");
+        let settings = Settings::parse("  intensity = 9 \n paper = espresso\nenabled=false\nhide_from_capture=true");
         assert_eq!(settings.intensity, MAX_INTENSITY);
         assert_eq!(settings.paper_id, "espresso");
         assert!(!settings.enabled);
+        assert!(settings.hide_from_capture);
         assert_eq!(Settings::parse("intensity=0.01").intensity, MIN_INTENSITY);
     }
 
@@ -124,13 +136,14 @@ mod tests {
         assert!(settings.enabled);
         assert_eq!(settings.intensity, 0.22);
         assert_eq!(settings.paper_id, "clear-veil");
+        assert!(!settings.hide_from_capture);
     }
 
     #[test]
     fn saves_atomically_and_loads_back() {
         let directory = std::env::temp_dir().join(format!("deckle-settings-{}", std::process::id()));
         let path = path_in(Some(&directory)).expect("path");
-        let settings = Settings { enabled: true, intensity: 0.4, paper_id: "sage-press" };
+        let settings = Settings { enabled: true, intensity: 0.4, paper_id: "sage-press", hide_from_capture: true };
         settings.save(&path).expect("save");
         assert_eq!(Settings::load(&path), settings);
         assert!(!path.with_extension("ini.tmp").exists());

@@ -9,7 +9,7 @@ use super::overlay::{self, Overlays};
 use super::tray::{self, Tray};
 use crate::menu::{self, Command};
 use crate::settings::{self, Settings};
-use crate::state::State;
+use crate::state::{CapturePrivacySupport, State};
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::path::PathBuf;
@@ -147,9 +147,15 @@ pub(super) fn start(instance: HINSTANCE) -> Option<()> {
         )
     };
 
+    let capture_support = if overlay::os_supports_capture_exclusion() {
+        CapturePrivacySupport::Available
+    } else {
+        CapturePrivacySupport::UnsupportedOs
+    };
+
     let app = App {
         hwnd,
-        state: State::new(saved),
+        state: State::with_capture_support(saved, capture_support),
         settings_path,
         overlays: Overlays::new(instance),
         tray: Tray::new(hwnd),
@@ -184,7 +190,12 @@ impl App {
             },
         }
         let visible = self.state.should_show_overlay(now);
-        self.overlays.sync(visible, self.state.paper(), self.state.intensity());
+        if !self.overlays.sync(visible, self.state.paper(), self.state.intensity(), self.state.hide_from_capture()) {
+            self.state.mark_capture_privacy_unavailable();
+            if let Some(path) = &self.settings_path {
+                let _ = self.state.settings().save(path);
+            }
+        }
         self.tray.update(visible, &menu::tooltip(&self.state, now));
     }
 
@@ -195,6 +206,11 @@ impl App {
             Command::Resume => self.state.resume(),
             Command::Snooze(minutes) => self.state.snooze(minutes, now),
             Command::Intensity(intensity) => self.state.set_intensity(intensity),
+            Command::ToggleHideFromCapture => {
+                if !self.state.toggle_hide_from_capture() {
+                    return;
+                }
+            }
             Command::Paper(id) => {
                 self.state.select_paper(id);
             }

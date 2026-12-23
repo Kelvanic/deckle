@@ -10,15 +10,42 @@ use std::time::{Duration, SystemTime};
 /// Snooze lengths offered in the menu, in minutes.
 pub const SNOOZE_MINUTES: [u64; 4] = [15, 30, 60, 120];
 
+/// `WDA_EXCLUDEFROMCAPTURE` requires Windows 10 version 2004 (build 19041);
+/// earlier builds treat it as `WDA_MONITOR`, which blanks the window in captures.
+pub const MIN_CAPTURE_EXCLUDE_BUILD: u32 = 19041;
+
+/// Returns whether a Windows major version and build number support `WDA_EXCLUDEFROMCAPTURE`.
+pub fn os_supports_capture_exclusion(major: u32, build: u32) -> bool {
+    major > 10 || (major == 10 && build >= MIN_CAPTURE_EXCLUDE_BUILD)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CapturePrivacySupport {
+    Available,
+    /// Windows build is older than 10 version 2004 (build 19041).
+    UnsupportedOs,
+    /// `SetWindowDisplayAffinity` failed on the layered overlay (for example
+    /// error 8 on pre-Windows 11 24H2 builds).
+    UnavailableOnBuild,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct State {
     settings: Settings,
     snooze_until: Option<SystemTime>,
+    capture_support: CapturePrivacySupport,
 }
 
 impl State {
     pub fn new(settings: Settings) -> Self {
-        Self { settings, snooze_until: None }
+        Self::with_capture_support(settings, CapturePrivacySupport::Available)
+    }
+
+    pub fn with_capture_support(mut settings: Settings, capture_support: CapturePrivacySupport) -> Self {
+        if capture_support != CapturePrivacySupport::Available {
+            settings.hide_from_capture = false;
+        }
+        Self { settings, snooze_until: None, capture_support }
     }
 
     pub fn settings(&self) -> &Settings {
@@ -31,6 +58,14 @@ impl State {
 
     pub fn intensity(&self) -> f64 {
         self.settings.intensity
+    }
+
+    pub fn capture_support(&self) -> CapturePrivacySupport {
+        self.capture_support
+    }
+
+    pub fn hide_from_capture(&self) -> bool {
+        self.capture_support == CapturePrivacySupport::Available && self.settings.hide_from_capture
     }
 
     pub fn paper(&self) -> &'static Paper {
@@ -82,6 +117,21 @@ impl State {
         if let Some(intensity) = clamp_intensity(intensity) {
             self.settings.intensity = intensity;
         }
+    }
+
+    pub fn toggle_hide_from_capture(&mut self) -> bool {
+        if self.capture_support != CapturePrivacySupport::Available {
+            return false;
+        }
+        self.settings.hide_from_capture = !self.settings.hide_from_capture;
+        true
+    }
+
+    /// Called when Windows rejects `SetWindowDisplayAffinity` on the layered
+    /// overlay, so the menu never shows capture hiding as on when it failed.
+    pub fn mark_capture_privacy_unavailable(&mut self) {
+        self.capture_support = CapturePrivacySupport::UnavailableOnBuild;
+        self.settings.hide_from_capture = false;
     }
 
     pub fn select_paper(&mut self, id: &str) -> bool {
@@ -150,5 +200,32 @@ mod tests {
         assert!(!state.select_paper("unknown"));
         assert_eq!(state.paper().id, "espresso");
         assert_eq!(state.settings().paper_id, "espresso");
+    }
+
+    #[test]
+    fn capture_privacy_checks_os_version_and_clears_on_failure() {
+        assert!(!os_supports_capture_exclusion(10, 15063)); // Windows 10 1703
+        assert!(!os_supports_capture_exclusion(10, 18363)); // Windows 10 1909
+        assert!(os_supports_capture_exclusion(10, 19041)); // Windows 10 2004
+        assert!(os_supports_capture_exclusion(10, 26100)); // Windows 11 24H2 / Server 2025
+        assert!(os_supports_capture_exclusion(11, 0));
+
+        let mut unsupported = State::with_capture_support(
+            Settings { hide_from_capture: true, ..Settings::default() },
+            CapturePrivacySupport::UnsupportedOs,
+        );
+        assert!(!unsupported.hide_from_capture());
+        assert!(!unsupported.toggle_hide_from_capture());
+
+        let mut state = State::new(Settings::default());
+        assert!(!state.hide_from_capture());
+        assert!(state.toggle_hide_from_capture());
+        assert!(state.hide_from_capture());
+
+        state.mark_capture_privacy_unavailable();
+        assert_eq!(state.capture_support(), CapturePrivacySupport::UnavailableOnBuild);
+        assert!(!state.hide_from_capture());
+        assert!(!state.settings().hide_from_capture);
+        assert!(!state.toggle_hide_from_capture());
     }
 }

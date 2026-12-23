@@ -39,6 +39,7 @@ public static class Native {
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string className, string title);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern bool GetWindowDisplayAffinity(IntPtr hwnd, out uint affinity);
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
 }
 '@
@@ -98,15 +99,16 @@ function Wait-Window([string] $Class, [bool] $MustBeVisible) {
     throw "Deckle never created a $(if ($MustBeVisible) { 'visible ' })$Class window"
 }
 
-function Start-Deckle([string] $Paper, [double] $Intensity) {
+function Start-Deckle([string] $Paper, [double] $Intensity, [bool] $HideFromCapture = $false) {
     $value = $Intensity.ToString([System.Globalization.CultureInfo]::InvariantCulture)
-    Set-Content -Path (Join-Path $env:APPDATA 'Deckle\settings.ini') -Value "enabled=true`nintensity=$value`npaper=$Paper"
+    $hide = if ($HideFromCapture) { 'true' } else { 'false' }
+    Set-Content -Path (Join-Path $env:APPDATA 'Deckle\settings.ini') -Value "enabled=true`nintensity=$value`npaper=$Paper`nhide_from_capture=$hide"
     $process = Start-Process -FilePath $Exe -PassThru
     $tray = Wait-Window 'DeckleTray' $false
-    Wait-Window 'DeckleOverlay' $true | Out-Null
+    $overlay = Wait-Window 'DeckleOverlay' $true
     Start-Sleep -Milliseconds 800
     if ($process.HasExited) { throw "deckle.exe exited with code $($process.ExitCode)" }
-    @{ Process = $process; Tray = $tray }
+    @{ Process = $process; Tray = $tray; Overlay = $overlay }
 }
 
 function Stop-Deckle($Deckle) {
@@ -152,6 +154,31 @@ try {
         } finally {
             Stop-Deckle $deckle
         }
+    }
+
+    # Exercise capture hiding: verify the overlay still appears and check display affinity.
+    $deckle = Start-Deckle 'carbon-ledger' 0.35 $true
+    try {
+        [uint32]$affinity = 0
+        if (-not [Native]::GetWindowDisplayAffinity($deckle.Overlay, [ref]$affinity)) {
+            throw "GetWindowDisplayAffinity failed on DeckleOverlay"
+        }
+        $captured = Get-Brightness (Save-Screen 'capture-hidden')
+        $build = [Environment]::OSVersion.Version.Build
+        Write-Host ("capture-hidden (build {0}): affinity=0x{1:X}, brightness={2:N3} (bare={3:N3})" -f $build, $affinity, $captured, $bare)
+        if ($build -ge 26100) {
+            # Windows 11 24H2 / Server 2025 supports WDA_EXCLUDEFROMCAPTURE (0x11) on layered windows.
+            if ($affinity -ne 0x11) {
+                throw ("Expected WDA_EXCLUDEFROMCAPTURE (0x11) on build {0}, got 0x{1:X}" -f $build, $affinity)
+            }
+            if ([Math]::Abs($captured - $bare) -ge 0.005) {
+                throw ("Capture-hidden overlay still changed the captured screen ({0:N3} vs bare {1:N3})" -f $captured, $bare)
+            }
+        } elseif ($affinity -ne 0 -and $affinity -ne 0x11) {
+            throw ("Unexpected display affinity 0x{0:X}" -f $affinity)
+        }
+    } finally {
+        Stop-Deckle $deckle
     }
 
     # Open the tray menu the way the shell does: NOTIFYICON_VERSION_4 sends

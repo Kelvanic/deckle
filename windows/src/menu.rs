@@ -3,7 +3,7 @@
 //! all testable without Windows.
 
 use crate::papers::{Shelf, PAPERS};
-use crate::state::{State, SNOOZE_MINUTES};
+use crate::state::{CapturePrivacySupport, State, SNOOZE_MINUTES};
 use std::time::SystemTime;
 
 /// Intensities offered in the menu. 22% is the default; the range matches
@@ -17,6 +17,7 @@ pub enum Command {
     Toggle,
     Resume,
     Quit,
+    ToggleHideFromCapture,
     Snooze(u64),
     Intensity(f64),
     Paper(&'static str),
@@ -25,6 +26,7 @@ pub enum Command {
 const TOGGLE_ID: u32 = 1;
 const RESUME_ID: u32 = 2;
 const QUIT_ID: u32 = 3;
+const HIDE_FROM_CAPTURE_ID: u32 = 4;
 const SNOOZE_BASE: u32 = 100;
 const INTENSITY_BASE: u32 = 200;
 const PAPER_BASE: u32 = 1000;
@@ -36,6 +38,7 @@ impl Command {
             Command::Toggle => TOGGLE_ID,
             Command::Resume => RESUME_ID,
             Command::Quit => QUIT_ID,
+            Command::ToggleHideFromCapture => HIDE_FROM_CAPTURE_ID,
             Command::Snooze(minutes) => {
                 SNOOZE_BASE + SNOOZE_MINUTES.iter().position(|&m| m == minutes).unwrap_or(0) as u32
             }
@@ -52,6 +55,7 @@ impl Command {
             TOGGLE_ID => Some(Command::Toggle),
             RESUME_ID => Some(Command::Resume),
             QUIT_ID => Some(Command::Quit),
+            HIDE_FROM_CAPTURE_ID => Some(Command::ToggleHideFromCapture),
             _ if id >= PAPER_BASE => {
                 index(PAPER_BASE).and_then(|i| PAPERS.get(i)).map(|paper| Command::Paper(paper.id))
             }
@@ -170,6 +174,28 @@ pub fn tray_menu(state: &State, now: SystemTime, hotkey_registered: bool) -> Vec
             .collect(),
         enabled: true,
     });
+
+    match state.capture_support() {
+        CapturePrivacySupport::Available => {
+            items.push(action("Hide from screen capture", Command::ToggleHideFromCapture, state.hide_from_capture()));
+        }
+        CapturePrivacySupport::UnsupportedOs => {
+            items.push(Item::Action {
+                label: "Hide from screen capture (Windows 10 2004+)".to_string(),
+                command: Command::ToggleHideFromCapture,
+                checked: false,
+                enabled: false,
+            });
+        }
+        CapturePrivacySupport::UnavailableOnBuild => {
+            items.push(Item::Action {
+                label: "Hide from screen capture (unavailable on this build)".to_string(),
+                command: Command::ToggleHideFromCapture,
+                checked: false,
+                enabled: false,
+            });
+        }
+    }
     items.push(Item::Separator);
 
     if !hotkey_registered {
@@ -203,7 +229,7 @@ mod tests {
 
     #[test]
     fn every_command_id_round_trips_and_is_unique() {
-        let mut commands = vec![Command::Toggle, Command::Resume, Command::Quit];
+        let mut commands = vec![Command::Toggle, Command::Resume, Command::Quit, Command::ToggleHideFromCapture];
         commands.extend(SNOOZE_MINUTES.map(Command::Snooze));
         commands.extend(INTENSITY_STEPS.map(Command::Intensity));
         commands.extend(PAPERS.iter().map(|paper| Command::Paper(paper.id)));
@@ -225,12 +251,41 @@ mod tests {
         let mut state = State::new(Settings::default());
         state.select_paper("espresso");
         state.set_intensity(0.31);
+        state.toggle_hide_from_capture();
         let checked: Vec<Command> = actions(&tray_menu(&state, now(), true))
             .into_iter()
             .filter(|(_, _, checked)| *checked)
             .map(|(_, command, _)| command)
             .collect();
-        assert_eq!(checked, [Command::Toggle, Command::Paper("espresso"), Command::Intensity(0.30)]);
+        assert_eq!(
+            checked,
+            [Command::Toggle, Command::Paper("espresso"), Command::Intensity(0.30), Command::ToggleHideFromCapture]
+        );
+    }
+
+    #[test]
+    fn capture_privacy_menu_item_is_disabled_and_unchecked_when_unsupported_or_failed() {
+        let unsupported = State::with_capture_support(
+            Settings { hide_from_capture: true, ..Settings::default() },
+            CapturePrivacySupport::UnsupportedOs,
+        );
+        let menu = tray_menu(&unsupported, now(), true);
+        assert!(menu.contains(&Item::Action {
+            label: "Hide from screen capture (Windows 10 2004+)".to_string(),
+            command: Command::ToggleHideFromCapture,
+            checked: false,
+            enabled: false,
+        }));
+
+        let mut failed = State::new(Settings { hide_from_capture: true, ..Settings::default() });
+        failed.mark_capture_privacy_unavailable();
+        let menu = tray_menu(&failed, now(), true);
+        assert!(menu.contains(&Item::Action {
+            label: "Hide from screen capture (unavailable on this build)".to_string(),
+            command: Command::ToggleHideFromCapture,
+            checked: false,
+            enabled: false,
+        }));
     }
 
     #[test]
