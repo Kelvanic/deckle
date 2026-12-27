@@ -12,7 +12,7 @@ import AppKit
 /// saved/exported custom papers keep rendering exactly as they always have;
 /// `.spectral` is retained for v2 custom papers and compatibility fixtures;
 /// `.spectralPlus` is retained byte-for-byte for saved v3 papers;
-/// `.spectralFiber` is the current engine used by built-ins and new papers.
+/// `.spectralFiber` remains the default; `.etched` uses periodic gradient noise.
 enum TextureEngineVersion: Int, Codable {
     case legacy = 1
     case spectral = 2
@@ -23,13 +23,14 @@ enum TextureEngineVersion: Int, Codable {
     /// v4: the v3 recipe with fiber strands that run along `fiberAngle`,
     /// carry fine parallel fibrils, and taper to nothing at both ends.
     case spectralFiber = 4
+    case etched = 5
 
-    /// Engine for built-ins and newly created papers.
+    /// Default engine for newly created papers.
     static let current: TextureEngineVersion = .spectralFiber
 
     /// Whether fiber angle, strength and surface roughness affect rendering.
     var usesFiberConfig: Bool {
-        self == .spectralPlus || self == .spectralFiber
+        self == .spectralPlus || self == .spectralFiber || self == .etched
     }
 }
 
@@ -625,6 +626,87 @@ struct TexturePreset: Identifiable, Equatable {
             engineVersion: .spectralFiber,
             seed: 0xA5B9C4E3D2F10678,
             v3Config: TextureEngineConfig(fiberAngle: 1.1, fiberStrength: 0.40, surfaceRoughness: 0.25)
+        ),
+        // MARK: Etched papers
+        TexturePreset(
+            id: "chalk-bloom", name: "Chalk Bloom", subtitle: "Smooth, even-milled finish",
+            tint: NSColor(srgbRed: 0.98, green: 0.97, blue: 0.94, alpha: 1), tintAlpha: 0.31,
+            darkColor: .black, lightColor: .white, darkStrength: 0.36, lightStrength: 0.26,
+            octaves: [(1, 0.5), (2, 0.32), (4, 0.18)], weave: nil,
+            isDark: false, engineVersion: .etched, seed: 0xC0797B928E357FEE,
+            v3Config: TextureEngineConfig(fiberAngle: 0.18, fiberStrength: 0.08, surfaceRoughness: 0.04)
+        ),
+        TexturePreset(
+            id: "pearl-dust", name: "Pearl Dust", subtitle: "Balanced gray, fine quiet grain",
+            tint: NSColor(srgbRed: 0.93, green: 0.94, blue: 0.95, alpha: 1), tintAlpha: 0.26,
+            darkColor: .black, lightColor: .white, darkStrength: 0.29, lightStrength: 0.23,
+            octaves: [(1, 0.5), (2, 0.32), (8, 0.18)], weave: nil,
+            isDark: false, engineVersion: .etched, seed: 0x72726A79BB1AF3C6,
+            v3Config: TextureEngineConfig(fiberAngle: 0.55, fiberStrength: 0.12, surfaceRoughness: 0.05)
+        ),
+        TexturePreset(
+            id: "silk-loom", name: "Silk Loom", subtitle: "Fine ribbed cotton sheet",
+            tint: NSColor(srgbRed: 0.97, green: 0.95, blue: 0.89, alpha: 1), tintAlpha: 0.33,
+            darkColor: .black, lightColor: .white, darkStrength: 0.44, lightStrength: 0.33,
+            octaves: [(1, 0.5), (4, 0.32), (8, 0.18)], weave: (4, 0.09),
+            isDark: false, engineVersion: .etched, seed: 0x377D8AFA398A99C,
+            v3Config: TextureEngineConfig(fiberAngle: 1.48, fiberStrength: 0.22, surfaceRoughness: 0.09)
+        ),
+        TexturePreset(
+            id: "honey-leaf", name: "Honey Leaf", subtitle: "Age-warmed amber grain",
+            tint: NSColor(srgbRed: 0.94, green: 0.81, blue: 0.58, alpha: 1), tintAlpha: 0.41,
+            darkColor: .black, lightColor: .white, darkStrength: 0.48, lightStrength: 0.3,
+            octaves: [(2, 0.5), (8, 0.32), (16, 0.18)], weave: nil,
+            isDark: false, engineVersion: .etched, seed: 0x727126115C9CBB2D,
+            v3Config: TextureEngineConfig(fiberAngle: 0.48, fiberStrength: 0.25, surfaceRoughness: 0.22)
+        ),
+        TexturePreset(
+            id: "flax-twill", name: "Flax Twill", subtitle: "Binder's linen weave",
+            tint: NSColor(srgbRed: 0.86, green: 0.79, blue: 0.69, alpha: 1), tintAlpha: 0.38,
+            darkColor: .black, lightColor: .white, darkStrength: 0.5, lightStrength: 0.34,
+            octaves: [(2, 0.5), (4, 0.32), (8, 0.18)], weave: (8, 0.17),
+            isDark: false, engineVersion: .etched, seed: 0x7270CD53020FCF69,
+            v3Config: TextureEngineConfig(fiberAngle: 1.52, fiberStrength: 0.38, surfaceRoughness: 0.16)
+        ),
+        TexturePreset(
+            id: "studio-duck", name: "Studio Duck", subtitle: "Coarse stretched weave",
+            tint: NSColor(srgbRed: 0.93, green: 0.9, blue: 0.83, alpha: 1), tintAlpha: 0.35,
+            darkColor: .black, lightColor: .white, darkStrength: 0.56, lightStrength: 0.4,
+            octaves: [(4, 0.5), (8, 0.32), (16, 0.18)], weave: (8, 0.23),
+            isDark: false, engineVersion: .etched, seed: 0xC0D29EC8C86670D1,
+            v3Config: TextureEngineConfig(fiberAngle: 0.05, fiberStrength: 0.34, surfaceRoughness: 0.24)
+        ),
+        TexturePreset(
+            id: "petal-pulp", name: "Petal Pulp", subtitle: "Soft blush wash",
+            tint: NSColor(srgbRed: 0.98, green: 0.85, blue: 0.84, alpha: 1), tintAlpha: 0.29,
+            darkColor: .black, lightColor: .white, darkStrength: 0.38, lightStrength: 0.3,
+            octaves: [(1, 0.5), (8, 0.32), (32, 0.18)], weave: nil,
+            isDark: false, engineVersion: .etched, seed: 0x72726B3127664B49,
+            v3Config: TextureEngineConfig(fiberAngle: 0.95, fiberStrength: 0.49, surfaceRoughness: 0.19)
+        ),
+        TexturePreset(
+            id: "glacier-film", name: "Glacier Film", subtitle: "Translucent frosted haze",
+            tint: NSColor(srgbRed: 0.84, green: 0.92, blue: 0.97, alpha: 1), tintAlpha: 0.23,
+            darkColor: .black, lightColor: .white, darkStrength: 0.27, lightStrength: 0.24,
+            octaves: [(2, 0.5), (16, 0.32), (32, 0.18)], weave: nil,
+            isDark: false, engineVersion: .etched, seed: 0xD28CE55534D8E951,
+            v3Config: TextureEngineConfig(fiberAngle: 0.65, fiberStrength: 0.07, surfaceRoughness: 0.06)
+        ),
+        TexturePreset(
+            id: "moss-nap", name: "Moss Nap", subtitle: "The sheet's soft felt side",
+            tint: NSColor(srgbRed: 0.79, green: 0.84, blue: 0.76, alpha: 1), tintAlpha: 0.37,
+            darkColor: .black, lightColor: .white, darkStrength: 0.45, lightStrength: 0.34,
+            octaves: [(2, 0.5), (4, 0.32), (16, 0.18)], weave: nil,
+            isDark: false, engineVersion: .etched, seed: 0x1AE74F88B815B3,
+            v3Config: TextureEngineConfig(fiberAngle: 1.22, fiberStrength: 0.55, surfaceRoughness: 0.3)
+        ),
+        TexturePreset(
+            id: "basalt-ink", name: "Basalt Ink", subtitle: "Blue-black stone",
+            tint: NSColor(srgbRed: 0.09, green: 0.11, blue: 0.16, alpha: 1), tintAlpha: 0.54,
+            darkColor: .black, lightColor: .white, darkStrength: 0.35, lightStrength: 0.38,
+            octaves: [(1, 0.5), (4, 0.32), (16, 0.18)], weave: (4, 0.07),
+            isDark: true, engineVersion: .etched, seed: 0x72701715357E9E2B,
+            v3Config: TextureEngineConfig(fiberAngle: 0.2, fiberStrength: 0.32, surfaceRoughness: 0.16)
         ),
     ]
 }

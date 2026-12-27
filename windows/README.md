@@ -11,7 +11,7 @@ A native Windows port of Deckle's core: the same deterministic paper texture ove
 ## What it does
 
 - **Paper on every monitor.** Each monitor gets one borderless, click-through, always-on-top layered window that never takes focus or appears in Alt+Tab. Each window renders at its monitor's own display scale.
-- **All 26 built-in papers**, rendered by a port of the macOS v4 spectral fiber engine. Paper ids, seeds, and recipes match the Mac app.
+- **All 36 built-in papers**, rendered by native ports of the spectral fiber and etched engines. Paper ids, seeds, and recipes match the Mac app.
 - **Tray menu.** Click or right-click the paper icon in the notification area to:
   - show or hide the paper
   - snooze for 15 minutes, 30 minutes, 1 hour, or 2 hours, or resume
@@ -52,8 +52,8 @@ cargo clippy --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 
 | File | Responsibility |
 |---|---|
-| `src/papers.rs` | The 26 built-in papers, value-for-value from `TexturePreset.swift` |
-| `src/renderer.rs`, `src/fft.rs`, `src/rng.rs` | v4 spectral fiber renderer, radix-2 inverse FFT, SplitMix64 |
+| `src/papers.rs` | The 36 built-in papers, value-for-value from `TexturePreset.swift` |
+| `src/renderer.rs`, `src/fft.rs`, `src/rng.rs` | Spectral fiber and etched renderers, radix-2 inverse FFT, SplitMix64 |
 | `src/state.rs`, `src/settings.rs` | Enabled, snooze, intensity, and paper rules; tolerant settings file |
 | `src/menu.rs`, `src/glyph.rs` | Tray menu as testable data; the tray icon drawn in code |
 | `src/win/` | Overlay windows, tray icon and menu, hotkey, timers |

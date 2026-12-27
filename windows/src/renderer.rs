@@ -11,7 +11,7 @@
 //! or 2x). The overlay repeats it across the display.
 
 use crate::fft;
-use crate::papers::Paper;
+use crate::papers::{Paper, Weave};
 use crate::rng::SplitMix64;
 use std::f32::consts::PI;
 
@@ -117,7 +117,7 @@ pub fn grain_field(paper: &Paper, scale: usize) -> Vec<f32> {
     let factor = scale.clamp(1, 2);
     let n = TILE_POINTS * factor;
 
-    let mut base = spectral_field(n, factor, paper);
+    let mut base = if paper.etched { etched_field(n, factor, paper) } else { spectral_field(n, factor, paper) };
 
     let fiber_strength = paper.fiber.strength.clamp(0.0, 1.0);
     if fiber_strength > 0.001 {
@@ -232,18 +232,7 @@ fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
     base.iter_mut().for_each(|value| *value = *value * 0.5 + 0.5);
 
     if let Some(weave) = paper.weave {
-        // Whole cycles across the tile, or the crosshatch would seam.
-        let period = (weave.period as f64 * factor as f64).max(1.0);
-        let cycles = (n as f64 / period).round().max(1.0);
-        let k = 2.0 * PI * cycles as f32 / n as f32;
-        for y in 0..n {
-            let sy = (y as f32 * k).sin();
-            for x in 0..n {
-                let sx = (x as f32 * k).sin();
-                let value = &mut base[y * n + x];
-                *value = (*value + (sx + sy) * 0.5 * weave.amplitude).clamp(0.0, 1.0);
-            }
-        }
+        apply_weave_crosshatch(&mut base, n, factor, weave);
         stamp_fibers(&mut base, n, weave.amplitude, factor as f32, &mut rng);
     }
 
@@ -256,6 +245,97 @@ fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
         stamp_flecks(&mut base, n, coarse.weight / safe_total_weight, factor as f32, &mut rng);
     }
     base
+}
+
+/// Etched (v5) base: tileable fractal gradient noise in the style of SVG
+/// `feTurbulence type="fractalNoise"`, over the paper's octaves.
+fn etched_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
+    let nf = n as f32;
+    // The Windows port has no grain-scale adjustment; it is fixed at 1.
+    let grain_scale = 1.0f64;
+    let total_weight: f32 = paper.octaves.iter().map(|octave| octave.weight).sum();
+    let safe_total_weight = if total_weight > 0.0 { total_weight } else { 1.0 };
+    let mut out = vec![0.0f32; n * n];
+
+    for octave in paper.octaves {
+        let cell = octave.cell.max(1);
+        let raw_grid = 256.0 / (cell as f64 * grain_scale);
+        let grid = raw_grid.round().clamp(1.0, 256.0) as usize;
+        let grid_f = grid as f32;
+        let weight = octave.weight;
+
+        for y in 0..n {
+            let py = (y as f32 + 0.5) / nf * grid_f;
+            let iy = py.floor() as i64;
+            let fy = py - iy as f32;
+            let y0 = iy.rem_euclid(grid as i64) as usize;
+            let y1 = (y0 + 1) % grid;
+            let ty = fy * fy * (3.0 - 2.0 * fy);
+            let row = y * n;
+
+            for x in 0..n {
+                let px = (x as f32 + 0.5) / nf * grid_f;
+                let ix = px.floor() as i64;
+                let fx = px - ix as f32;
+                let x0 = ix.rem_euclid(grid as i64) as usize;
+                let x1 = (x0 + 1) % grid;
+                let tx = fx * fx * (3.0 - 2.0 * fx);
+
+                let g00 = etched_gradient(paper.seed, x0, y0);
+                let g10 = etched_gradient(paper.seed, x1, y0);
+                let g01 = etched_gradient(paper.seed, x0, y1);
+                let g11 = etched_gradient(paper.seed, x1, y1);
+
+                let d00 = g00.0 * fx + g00.1 * fy;
+                let d10 = g10.0 * (fx - 1.0) + g10.1 * fy;
+                let d01 = g01.0 * fx + g01.1 * (fy - 1.0);
+                let d11 = g11.0 * (fx - 1.0) + g11.1 * (fy - 1.0);
+                let top = d00 + (d10 - d00) * tx;
+                let bottom = d01 + (d11 - d01) * tx;
+                let noise = top + (bottom - top) * ty;
+                out[row + x] += noise * weight;
+            }
+        }
+    }
+
+    let inverse_weight = 1.0 / safe_total_weight;
+    for value in &mut out {
+        *value = (*value * inverse_weight * 0.85 + 0.5).clamp(0.0, 1.0);
+    }
+
+    if let Some(weave) = paper.weave {
+        apply_weave_crosshatch(&mut out, n, factor, weave);
+    }
+    out
+}
+
+/// Unnormalized diagonal gradients whose signs come from the low two bits
+/// of a seeded SplitMix-style hash of the wrapped corner coordinate.
+fn etched_gradient(seed: u64, x: usize, y: usize) -> (f32, f32) {
+    let mut hash =
+        seed ^ (x as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (y as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    hash ^= hash >> 30;
+    hash = hash.wrapping_mul(0x94D0_49BB_1331_11EB);
+    hash ^= hash >> 31;
+    let gx = if hash & 1 != 0 { -1.0 } else { 1.0 };
+    let gy = if hash & 2 != 0 { -1.0 } else { 1.0 };
+    (gx, gy)
+}
+
+/// Woven crosshatch of whole cycles across the tile, shared by the spectral
+/// and etched bases so the weave itself never seams.
+fn apply_weave_crosshatch(field: &mut [f32], n: usize, factor: usize, weave: Weave) {
+    let period = (weave.period as f64 * factor as f64).max(1.0);
+    let cycles = (n as f64 / period).round().max(1.0);
+    let k = 2.0 * PI * cycles as f32 / n as f32;
+    for y in 0..n {
+        let sy = (y as f32 * k).sin();
+        for x in 0..n {
+            let sx = (x as f32 * k).sin();
+            let value = &mut field[y * n + x];
+            *value = (*value + (sx + sy) * 0.5 * weave.amplitude).clamp(0.0, 1.0);
+        }
+    }
 }
 
 /// v4 fiber strands: tapered Gabor patches whose fibrils run along `angle`.
@@ -421,6 +501,10 @@ mod tests {
         *find(id).expect("built-in paper")
     }
 
+    fn etched(id: &str) -> Paper {
+        Paper { etched: true, ..paper(id) }
+    }
+
     #[test]
     fn scale_normalizes_to_one_or_two() {
         assert_eq!(normalized_scale(1.0), 1);
@@ -524,5 +608,63 @@ mod tests {
         let tile = grain_tile(&paper("recycled-kraft"), 1);
         let covered = tile.rgba.chunks_exact(4).filter(|pixel| pixel[3] > 0).count();
         assert!(covered > tile.rgba.len() / 4 / 2);
+    }
+
+    #[test]
+    fn etched_fields_are_deterministic_bounded_and_sized_by_scale() {
+        let woven = etched("artist-canvas");
+        for scale in [1, 2] {
+            let first = grain_field(&woven, scale);
+            assert_eq!(first.len(), (TILE_POINTS * scale).pow(2));
+            assert_eq!(first, grain_field(&woven, scale));
+            assert!(first.iter().all(|value| (0.0..=1.0).contains(value)));
+        }
+    }
+
+    #[test]
+    fn etched_engine_replaces_the_spectral_base() {
+        let spectral = paper("classic-matte");
+        let engraved = Paper { etched: true, ..spectral };
+        let etched_field = grain_field(&engraved, 1);
+        assert_ne!(grain_field(&spectral, 1), etched_field);
+
+        let mut reseeded = engraved;
+        reseeded.seed ^= 1;
+        assert_ne!(etched_field, grain_field(&reseeded, 1));
+    }
+
+    #[test]
+    fn etched_fields_wrap_seamlessly() {
+        for id in ["classic-matte", "artist-canvas", "parchment-grain"] {
+            let field = grain_field(&etched(id), 1);
+            let n = TILE_POINTS;
+            let step = |a: usize, b: usize| (field[a] - field[b]).abs() as f64;
+            let edge: f64 = (0..n).map(|y| step(y * n + n - 1, y * n)).sum::<f64>() / n as f64;
+            let inside: f64 = (0..n)
+                .flat_map(|y| (0..n - 1).map(move |x| (y, x)))
+                .map(|(y, x)| step(y * n + x, y * n + x + 1))
+                .sum::<f64>()
+                / (n * (n - 1)) as f64;
+            assert!(edge < inside * 1.5, "{id}: edge {edge} vs inside {inside}");
+        }
+    }
+
+    #[test]
+    fn etched_fibers_and_roughness_only_darken() {
+        let fibrous = etched("gesso-ground");
+        let mut plain = fibrous;
+        plain.fiber = FiberConfig { angle: fibrous.fiber.angle, strength: 0.0, roughness: 0.0 };
+        let with_fibers = grain_field(&fibrous, 1);
+        let without = grain_field(&plain, 1);
+        assert!(with_fibers.iter().zip(&without).all(|(a, b)| *a <= *b + 1e-6));
+        assert!(with_fibers.iter().zip(&without).any(|(a, b)| *a < *b - 0.01));
+    }
+
+    #[test]
+    fn etched_weave_contributes_the_crosshatch() {
+        let woven = etched("artist-canvas");
+        let mut plain = woven;
+        plain.weave = None;
+        assert_ne!(grain_field(&woven, 1), grain_field(&plain, 1));
     }
 }

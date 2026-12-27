@@ -50,7 +50,7 @@ final class ReadingPresetTests: XCTestCase {
 
     func testReadingPresetsKeepOriginalLibraryAndUniqueStableIDs() {
         XCTAssertEqual(TexturePreset.readingCollection.count, 4)
-        XCTAssertEqual(TexturePreset.all.count, 26)
+        XCTAssertEqual(TexturePreset.preset(id: "chalk-bloom").engineVersion, .etched)
         XCTAssertEqual(Set(TexturePreset.all.map(\.id)).count, TexturePreset.all.count)
         XCTAssertEqual(TexturePreset.preset(id: "classic-matte").name, "Soft Wove")
         for setup in DeskSetup.starters {

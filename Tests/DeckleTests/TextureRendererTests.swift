@@ -119,8 +119,9 @@ final class TextureRendererTests: XCTestCase {
         XCTAssertNotNil(preset.v3Config)
     }
 
-    func testEveryBuiltInUsesCurrentEngine() {
-        XCTAssertTrue(TexturePreset.all.allSatisfy { $0.engineVersion == .current })
+    func testOriginalPapersKeepTheirSpectralGrain() {
+        XCTAssertEqual(TexturePreset.preset(id: "classic-matte").engineVersion, .spectralFiber)
+        XCTAssertEqual(TexturePreset.preset(id: "slate-veil").engineVersion, .spectralFiber)
     }
 
     func testEveryBuiltInHasItsOwnSeed() {

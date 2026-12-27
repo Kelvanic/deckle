@@ -56,7 +56,7 @@ pub enum Shelf {
     Dark,
 }
 
-/// A built-in paper. Every built-in renders with the v4 spectral fiber engine.
+/// A built-in paper. Etched papers replace the spectral base with gradient noise.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Paper {
     pub id: &'static str,
@@ -77,6 +77,7 @@ pub struct Paper {
     pub is_dark: bool,
     pub seed: u64,
     pub fiber: FiberConfig,
+    pub etched: bool,
     pub shelf: Shelf,
 }
 
@@ -95,12 +96,13 @@ const BASE: Paper = Paper {
     is_dark: false,
     seed: 0,
     fiber: DEFAULT_FIBER,
+    etched: false,
     shelf: Shelf::Light,
 };
 
 /// Every built-in paper, in the macOS library order: the quiet reading
 /// collection first, then the light and dark papers.
-pub static PAPERS: [Paper; 26] = [
+pub static PAPERS: [Paper; 36] = [
     // Quiet reading collection
     Paper {
         id: "clear-veil",
@@ -494,6 +496,153 @@ pub static PAPERS: [Paper; 26] = [
         shelf: Shelf::Dark,
         ..BASE
     },
+    // Etched papers
+    Paper {
+        id: "chalk-bloom",
+        name: "Chalk Bloom",
+        subtitle: "Smooth, even-milled finish",
+        tint: rgb(0.98, 0.97, 0.94),
+        tint_alpha: 0.31,
+        dark_strength: 0.36,
+        light_strength: 0.26,
+        octaves: &[octave(1, 0.5), octave(2, 0.32), octave(4, 0.18)],
+        seed: 0xC0797B928E357FEE,
+        fiber: FiberConfig { angle: 0.18, strength: 0.08, roughness: 0.04 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "pearl-dust",
+        name: "Pearl Dust",
+        subtitle: "Balanced gray, fine quiet grain",
+        tint: rgb(0.93, 0.94, 0.95),
+        tint_alpha: 0.26,
+        dark_strength: 0.29,
+        light_strength: 0.23,
+        octaves: &[octave(1, 0.5), octave(2, 0.32), octave(8, 0.18)],
+        seed: 0x72726A79BB1AF3C6,
+        fiber: FiberConfig { angle: 0.55, strength: 0.12, roughness: 0.05 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "silk-loom",
+        name: "Silk Loom",
+        subtitle: "Fine ribbed cotton sheet",
+        tint: rgb(0.97, 0.95, 0.89),
+        tint_alpha: 0.33,
+        dark_strength: 0.44,
+        light_strength: 0.33,
+        octaves: &[octave(1, 0.5), octave(4, 0.32), octave(8, 0.18)],
+        weave: Some(Weave { period: 4, amplitude: 0.09 }),
+        seed: 0x377D8AFA398A99C,
+        fiber: FiberConfig { angle: 1.48, strength: 0.22, roughness: 0.09 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "honey-leaf",
+        name: "Honey Leaf",
+        subtitle: "Age-warmed amber grain",
+        tint: rgb(0.94, 0.81, 0.58),
+        tint_alpha: 0.41,
+        dark_strength: 0.48,
+        light_strength: 0.3,
+        octaves: &[octave(2, 0.5), octave(8, 0.32), octave(16, 0.18)],
+        seed: 0x727126115C9CBB2D,
+        fiber: FiberConfig { angle: 0.48, strength: 0.25, roughness: 0.22 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "flax-twill",
+        name: "Flax Twill",
+        subtitle: "Binder's linen weave",
+        tint: rgb(0.86, 0.79, 0.69),
+        tint_alpha: 0.38,
+        dark_strength: 0.5,
+        light_strength: 0.34,
+        octaves: &[octave(2, 0.5), octave(4, 0.32), octave(8, 0.18)],
+        weave: Some(Weave { period: 8, amplitude: 0.17 }),
+        seed: 0x7270CD53020FCF69,
+        fiber: FiberConfig { angle: 1.52, strength: 0.38, roughness: 0.16 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "studio-duck",
+        name: "Studio Duck",
+        subtitle: "Coarse stretched weave",
+        tint: rgb(0.93, 0.9, 0.83),
+        tint_alpha: 0.35,
+        dark_strength: 0.56,
+        light_strength: 0.4,
+        octaves: &[octave(4, 0.5), octave(8, 0.32), octave(16, 0.18)],
+        weave: Some(Weave { period: 8, amplitude: 0.23 }),
+        seed: 0xC0D29EC8C86670D1,
+        fiber: FiberConfig { angle: 0.05, strength: 0.34, roughness: 0.24 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "petal-pulp",
+        name: "Petal Pulp",
+        subtitle: "Soft blush wash",
+        tint: rgb(0.98, 0.85, 0.84),
+        tint_alpha: 0.29,
+        dark_strength: 0.38,
+        light_strength: 0.3,
+        octaves: &[octave(1, 0.5), octave(8, 0.32), octave(32, 0.18)],
+        seed: 0x72726B3127664B49,
+        fiber: FiberConfig { angle: 0.95, strength: 0.49, roughness: 0.19 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "glacier-film",
+        name: "Glacier Film",
+        subtitle: "Translucent frosted haze",
+        tint: rgb(0.84, 0.92, 0.97),
+        tint_alpha: 0.23,
+        dark_strength: 0.27,
+        light_strength: 0.24,
+        octaves: &[octave(2, 0.5), octave(16, 0.32), octave(32, 0.18)],
+        seed: 0xD28CE55534D8E951,
+        fiber: FiberConfig { angle: 0.65, strength: 0.07, roughness: 0.06 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "moss-nap",
+        name: "Moss Nap",
+        subtitle: "The sheet's soft felt side",
+        tint: rgb(0.79, 0.84, 0.76),
+        tint_alpha: 0.37,
+        dark_strength: 0.45,
+        light_strength: 0.34,
+        octaves: &[octave(2, 0.5), octave(4, 0.32), octave(16, 0.18)],
+        seed: 0x1AE74F88B815B3,
+        fiber: FiberConfig { angle: 1.22, strength: 0.55, roughness: 0.3 },
+        etched: true,
+        ..BASE
+    },
+    Paper {
+        id: "basalt-ink",
+        name: "Basalt Ink",
+        subtitle: "Blue-black stone",
+        tint: rgb(0.09, 0.11, 0.16),
+        tint_alpha: 0.54,
+        dark_strength: 0.35,
+        light_strength: 0.38,
+        octaves: &[octave(1, 0.5), octave(4, 0.32), octave(16, 0.18)],
+        weave: Some(Weave { period: 4, amplitude: 0.07 }),
+        is_dark: true,
+        shelf: Shelf::Dark,
+        seed: 0x72701715357E9E2B,
+        fiber: FiberConfig { angle: 0.2, strength: 0.32, roughness: 0.16 },
+        etched: true,
+        ..BASE
+    },
 ];
 
 /// New installations start on Clear Veil, as on macOS.
@@ -546,6 +695,16 @@ mod tests {
                 "linen-veil",
                 "parchment-grain",
                 "slate-veil",
+                "chalk-bloom",
+                "pearl-dust",
+                "silk-loom",
+                "honey-leaf",
+                "flax-twill",
+                "studio-duck",
+                "petal-pulp",
+                "glacier-film",
+                "moss-nap",
+                "basalt-ink",
             ]
         );
         assert_eq!(ids.iter().collect::<HashSet<_>>().len(), PAPERS.len());
