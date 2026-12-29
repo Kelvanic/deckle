@@ -131,6 +131,36 @@ final class PowerAwarenessTests: XCTestCase {
         XCTAssertTrue(state.isEffectivelyActive)
     }
 
+    @MainActor
+    func testApplyingDeskSetupAndInactiveTogglePreserveOverride() throws {
+        let suite = "DecklePowerSetupAndToggleTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let state = AppState(defaults: defaults)
+        state.isEnabled = true
+        state.pauseOnBattery = true
+        state.isOnBattery = true
+        XCTAssertTrue(state.isPowerPaused)
+
+        // Applying a Desk Setup while power-paused shows the setup immediately.
+        let setup = try XCTUnwrap(state.deskSetups.first)
+        XCTAssertTrue(state.apply(setup))
+        XCTAssertFalse(state.isPowerPaused)
+        XCTAssertTrue(state.isEffectivelyActive)
+
+        // Enabling an inactive power rule must not drop an active override.
+        XCTAssertFalse(state.isLowPowerMode)
+        state.pauseInLowPowerMode = true
+        XCTAssertFalse(state.isPowerPaused)
+        XCTAssertTrue(state.isEffectivelyActive)
+
+        // Re-enabling a currently active power rule does re-engage the pause.
+        state.pauseOnBattery = false
+        state.pauseOnBattery = true
+        XCTAssertTrue(state.isPowerPaused)
+    }
+
     func testPowerStringsExistInAllLocalizationCatalogs() throws {
         let required = [
             "Pause in Low Power Mode",
