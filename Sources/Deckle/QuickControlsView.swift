@@ -212,6 +212,7 @@ struct QuickControlsView: View {
 
                     Button(L("Resume Now")) {
                         state.cancelSnooze()
+                        state.resumeFromPowerPause()
                         state.isEnabled = true
                     }
                     .controlSize(.small)

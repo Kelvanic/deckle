@@ -100,12 +100,15 @@ final class OverlayController {
     }
 
     private static func detectBatteryPower() -> Bool {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let rawType = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue()
-        else {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else {
             return false
         }
-        return (rawType as String) == kIOPSBatteryPowerValue
+        return withExtendedLifetime(info) {
+            guard let rawType = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() else {
+                return false
+            }
+            return (rawType as String) == kIOPSBatteryPowerValue
+        }
     }
 
     func refresh() {

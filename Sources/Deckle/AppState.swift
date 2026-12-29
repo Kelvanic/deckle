@@ -53,7 +53,7 @@ final class AppState: ObservableObject {
     @Published var pauseInLowPowerMode: Bool {
         didSet {
             defaults.set(pauseInLowPowerMode, forKey: Keys.pauseInLowPowerMode)
-            if pauseInLowPowerMode { powerPauseOverridden = false }
+            if pauseInLowPowerMode && isLowPowerMode { powerPauseOverridden = false }
         }
     }
 
@@ -61,7 +61,7 @@ final class AppState: ObservableObject {
     @Published var pauseOnBattery: Bool {
         didSet {
             defaults.set(pauseOnBattery, forKey: Keys.pauseOnBattery)
-            if pauseOnBattery { powerPauseOverridden = false }
+            if pauseOnBattery && isOnBattery { powerPauseOverridden = false }
         }
     }
 
@@ -404,6 +404,7 @@ final class AppState: ObservableObject {
         grainStrength = setup.grainStrength
         matteStrength = setup.matteStrength
         cancelSnooze()
+        resumeFromPowerPause()
         isEnabled = true
         return true
     }
