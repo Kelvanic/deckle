@@ -206,6 +206,57 @@ final class AppearancePairingTests: XCTestCase {
         XCTAssertEqual(state.effectiveIntensity, 0.30, accuracy: 0.00001)
     }
 
+    @MainActor
+    func testStarterAppearancePairingsSurviveFreshDefaultsReload() throws {
+        let suite = "DeckleAppearanceStarterUUIDTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let readID = "00000000-0000-4000-8000-000000000001"
+        let unwindID = "00000000-0000-4000-8000-000000000003"
+        defaults.set(readID, forKey: "lightModeSetupID")
+        defaults.set(unwindID, forKey: "darkModeSetupID")
+        XCTAssertNil(defaults.data(forKey: "deskSetups"))
+
+        let reloaded = AppState(defaults: defaults)
+        XCTAssertEqual(reloaded.lightModeSetupID?.uuidString.lowercased(), readID)
+        XCTAssertEqual(reloaded.darkModeSetupID?.uuidString.lowercased(), unwindID)
+    }
+
+    @MainActor
+    func testSliderChangeViaAdjustDisplayedSettingsWhilePausedInBoundAppSupersedesPendingAppearance() throws {
+        let suite = "DeckleAppearanceBoundPausedAdjustTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let deckleID = "app.deckle.Deckle"
+        let state = AppState(defaults: defaults)
+        let lightSetup = DeskSetup(name: "Day", textureID: "book-cream", intensity: 0.20, grainScale: 1, grainStrength: 1)
+        let darkSetup = DeskSetup(name: "Night", textureID: "evening-shade", intensity: 0.30, grainScale: 1, grainStrength: 1)
+        let codeSetup = DeskSetup(name: "Code", textureID: "clear-veil", intensity: 0.14, grainScale: 0.5, grainStrength: 0.75)
+        state.deskSetups = [lightSetup, darkSetup, codeSetup]
+        state.lightModeSetupID = lightSetup.id
+        state.darkModeSetupID = darkSetup.id
+        state.setAppDeskBinding(bundleID: "com.apple.dt.Xcode", appName: "Xcode", setupID: codeSetup.id)
+
+        XCTAssertTrue(state.handleSystemAppearance(.light))
+        state.updateFrontmostApp("com.apple.dt.Xcode", selfBundleID: deckleID)
+        XCTAssertEqual(state.activeAppSetup, codeSetup)
+
+        // Pause while in Xcode -> sunset defers Dark setup -> drag slider via UI entry point.
+        state.isEnabled = false
+        XCTAssertFalse(state.handleSystemAppearance(.dark))
+        state.adjustDisplayedSettings(intensity: 0.34, matteStrength: 0.45)
+
+        // Resuming preserves the manual tweak instead of overwriting with Night or Code.
+        state.isEnabled = true
+        XCTAssertNil(state.activeAppSetup)
+        XCTAssertEqual(state.textureID, "book-cream")
+        XCTAssertEqual(state.intensity, 0.34, accuracy: 0.00001)
+        XCTAssertEqual(state.matteStrength, 0.45, accuracy: 0.00001)
+        XCTAssertEqual(state.lastAppliedAppearance, .dark)
+    }
+
     func testAppearanceStringsExistInAllLocalizationCatalogs() throws {
         let required = ["Dark appearance", "Light appearance", "Off"]
         for language in AppLanguage.allCases {

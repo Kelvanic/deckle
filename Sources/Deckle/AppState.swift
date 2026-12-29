@@ -19,6 +19,7 @@ final class AppState: ObservableObject {
             } else {
                 applyPendingAppearanceIfNeeded()
             }
+            refreshActiveAppSetup()
         }
     }
 
@@ -42,6 +43,7 @@ final class AppState: ObservableObject {
         didSet {
             scheduleSnoozeExpiry()
             if !isSnoozed { applyPendingAppearanceIfNeeded() }
+            refreshActiveAppSetup()
         }
     }
 
@@ -60,7 +62,8 @@ final class AppState: ObservableObject {
     @Published var pauseInLowPowerMode: Bool {
         didSet {
             defaults.set(pauseInLowPowerMode, forKey: Keys.pauseInLowPowerMode)
-            if pauseInLowPowerMode { powerPauseOverridden = false }
+            if pauseInLowPowerMode && isLowPowerMode { powerPauseOverridden = false }
+            refreshActiveAppSetup()
         }
     }
 
@@ -68,7 +71,8 @@ final class AppState: ObservableObject {
     @Published var pauseOnBattery: Bool {
         didSet {
             defaults.set(pauseOnBattery, forKey: Keys.pauseOnBattery)
-            if pauseOnBattery { powerPauseOverridden = false }
+            if pauseOnBattery && isOnBattery { powerPauseOverridden = false }
+            refreshActiveAppSetup()
         }
     }
 
@@ -81,12 +85,14 @@ final class AppState: ObservableObject {
     @Published var isLowPowerMode = false {
         didSet {
             if isLowPowerMode != oldValue { powerPauseOverridden = false }
+            refreshActiveAppSetup()
         }
     }
 
     @Published var isOnBattery = false {
         didSet {
             if isOnBattery != oldValue { powerPauseOverridden = false }
+            refreshActiveAppSetup()
         }
     }
 
@@ -109,6 +115,7 @@ final class AppState: ObservableObject {
     func resumeFromPowerPause() {
         if powerPauseReason != nil {
             powerPauseOverridden = true
+            refreshActiveAppSetup()
         }
     }
 
@@ -383,7 +390,7 @@ final class AppState: ObservableObject {
     /// Internal guard so programmatic base-setting updates (e.g. appearance
     /// changes) do not count as a manual user change that suspends an active
     /// per-app override.
-    var isApplyingInternalSetup = false
+    private var isApplyingInternalSetup = false
 
     /// Active per-app binding corresponding to `activeAppSetup`, for menu status display.
     var activeAppBinding: AppDeskBinding? {
@@ -455,6 +462,10 @@ final class AppState: ObservableObject {
         if activeAppSetup != nil, let bundleID = activeAppBundleID {
             suspendedAppBundleID = bundleID
             clearActiveAppSetup()
+        } else if previewPaper == nil,
+                  let bundleID = activeAppBundleID,
+                  appDeskBindings.contains(where: { $0.bundleID == bundleID }) {
+            suspendedAppBundleID = bundleID
         }
     }
 
@@ -464,7 +475,9 @@ final class AppState: ObservableObject {
     }
 
     private func refreshActiveAppSetup() {
-        guard let bundleID = activeAppBundleID,
+        guard shouldShowOverlay,
+              !isPowerPaused,
+              let bundleID = activeAppBundleID,
               bundleID != suspendedAppBundleID,
               appRuleAllows(frontmost: bundleID),
               let binding = appDeskBindings.first(where: { $0.bundleID == bundleID }),
@@ -507,6 +520,7 @@ final class AppState: ObservableObject {
         grainStrength = setup.grainStrength
         matteStrength = setup.matteStrength
         cancelSnooze()
+        resumeFromPowerPause()
         isEnabled = true
         return true
     }

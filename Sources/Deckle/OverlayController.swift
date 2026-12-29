@@ -90,22 +90,28 @@ final class OverlayController {
             }
         }
 
-        // Supported KVO on NSApp.effectiveAppearance: zero polling, fires on
-        // launch (.initial) and on system Light/Dark switches (.new).
+        // Apply current appearance synchronously before the initial refresh so
+        // launch never synthesizes or flashes a stale theme's tile first; KVO
+        // handles subsequent live Light/Dark switches with zero polling.
+        _ = AppState.shared.handleSystemAppearance(Self.currentSystemAppearance())
         appearanceObservation = NSApplication.shared.observe(
             \.effectiveAppearance,
-            options: [.initial, .new]
+            options: [.new]
         ) { [weak self] _, _ in
             Task { @MainActor [weak self] in
-                let isDark = NSApplication.shared.effectiveAppearance
-                    .bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-                if AppState.shared.handleSystemAppearance(isDark ? .dark : .light) {
+                if AppState.shared.handleSystemAppearance(Self.currentSystemAppearance()) {
                     self?.refresh()
                 }
             }
         }
 
         refresh()
+    }
+
+    private static func currentSystemAppearance() -> AppState.SystemAppearance {
+        NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? .dark
+            : .light
     }
 
     private func handlePowerSourceChange() {
@@ -116,12 +122,15 @@ final class OverlayController {
     }
 
     private static func detectBatteryPower() -> Bool {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let rawType = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue()
-        else {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else {
             return false
         }
-        return (rawType as String) == kIOPSBatteryPowerValue
+        return withExtendedLifetime(info) {
+            guard let rawType = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() else {
+                return false
+            }
+            return (rawType as String) == kIOPSBatteryPowerValue
+        }
     }
 
     func refresh() {
