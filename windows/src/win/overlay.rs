@@ -7,7 +7,7 @@
 
 use super::app;
 use crate::papers::Paper;
-use crate::renderer::{self, Tile};
+use crate::renderer::{self, GrainAdjustments, Tile};
 use std::ptr::{null, null_mut};
 use windows_sys::core::{w, PCWSTR};
 use windows_sys::Win32::Foundation::{BOOL, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, TRUE, WPARAM};
@@ -75,11 +75,14 @@ struct Monitor {
     scale: usize,
 }
 
+type TileKey = (&'static str, usize, (u64, u64, u64));
+
 /// What a window currently shows; repainting is skipped while it matches.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct Content {
     paper: &'static str,
     scale: usize,
+    adjustments: (u64, u64, u64),
     bounds: Bounds,
 }
 
@@ -94,8 +97,8 @@ struct Overlay {
 pub(super) struct Overlays {
     instance: HINSTANCE,
     windows: Vec<Overlay>,
-    /// BGRA tiles keyed by paper id and scale, least recently used first.
-    tiles: Vec<(&'static str, usize, Tile)>,
+    /// BGRA tiles keyed by paper id, scale, and adjustments, LRU first.
+    tiles: Vec<(TileKey, Tile)>,
 }
 
 impl Overlays {
@@ -105,7 +108,7 @@ impl Overlays {
 
     /// Matches the windows to the connected monitors and shows or hides them.
     /// Hidden windows keep their last content, and nothing renders for them.
-    pub(super) fn sync(&mut self, visible: bool, paper: &'static Paper, intensity: f64) {
+    pub(super) fn sync(&mut self, visible: bool, paper: &'static Paper, intensity: f64, adjustments: GrainAdjustments) {
         let monitors = monitors();
         self.windows.retain(|overlay| {
             let connected = monitors.iter().any(|monitor| monitor.device == overlay.device);
@@ -143,9 +146,14 @@ impl Overlays {
                 continue;
             }
 
-            let content = Content { paper: paper.id, scale: monitor.scale, bounds: monitor.bounds };
+            let content = Content {
+                paper: paper.id,
+                scale: monitor.scale,
+                adjustments: adjustments.cache_key(),
+                bounds: monitor.bounds,
+            };
             if overlay.content != Some(content) {
-                let tile = cached_tile(&mut self.tiles, paper, monitor.scale);
+                let tile = cached_tile(&mut self.tiles, paper, monitor.scale, adjustments);
                 if !paint(overlay.hwnd, monitor.bounds, tile, alpha) {
                     continue;
                 }
@@ -180,17 +188,23 @@ impl Overlays {
     }
 }
 
-fn cached_tile<'a>(tiles: &'a mut Vec<(&'static str, usize, Tile)>, paper: &'static Paper, scale: usize) -> &'a Tile {
-    if let Some(index) = tiles.iter().position(|(id, s, _)| *id == paper.id && *s == scale) {
+fn cached_tile<'a>(
+    tiles: &'a mut Vec<(TileKey, Tile)>,
+    paper: &'static Paper,
+    scale: usize,
+    adjustments: GrainAdjustments,
+) -> &'a Tile {
+    let key = (paper.id, scale, adjustments.cache_key());
+    if let Some(index) = tiles.iter().position(|(k, _)| *k == key) {
         let entry = tiles.remove(index);
         tiles.push(entry);
     } else {
-        tiles.push((paper.id, scale, renderer::composite_tile(paper, scale).to_bgra()));
+        tiles.push((key, renderer::composite_tile_adjusted(paper, scale, adjustments).to_bgra()));
         if tiles.len() > TILE_CACHE_CAPACITY {
             tiles.remove(0);
         }
     }
-    &tiles[tiles.len() - 1].2
+    &tiles[tiles.len() - 1].1
 }
 
 fn monitors() -> Vec<Monitor> {

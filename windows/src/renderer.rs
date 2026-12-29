@@ -57,12 +57,49 @@ pub fn fill_tiled(target: &mut [u8], width: usize, height: usize, tile: &Tile) {
     }
 }
 
-/// The overlay tile: grain composited over the paper's tint wash, at full
-/// design strength. The overlay's intensity is applied by the window.
+/// User-tunable grain and matte adjustments, matching macOS
+/// `TextureRenderer.GrainAdjustments`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GrainAdjustments {
+    /// Multiplies noise cell sizes (powers of two keep tiles seamless).
+    pub scale: f64,
+    /// Multiplies speckle visibility (0.25..=2.0).
+    pub strength: f64,
+    /// Softens tint wash toward neutral gray and raises wash opacity (0.0..=1.0).
+    pub matte: f64,
+}
+
+impl GrainAdjustments {
+    pub const NONE: Self = Self { scale: 1.0, strength: 1.0, matte: 0.0 };
+
+    /// Exact bit-pattern key for tile caching, matching macOS.
+    pub fn cache_key(self) -> (u64, u64, u64) {
+        (self.scale.to_bits(), self.strength.to_bits(), self.matte.to_bits())
+    }
+}
+
+impl Default for GrainAdjustments {
+    fn default() -> Self {
+        Self::NONE
+    }
+}
+
+/// The overlay tile at default grain and matte settings.
 pub fn composite_tile(paper: &Paper, scale: usize) -> Tile {
-    let grain = grain_tile(paper, scale);
-    let tint_alpha = paper.tint_alpha.clamp(0.0, 1.0);
-    let tint = [paper.tint.r * tint_alpha, paper.tint.g * tint_alpha, paper.tint.b * tint_alpha];
+    composite_tile_adjusted(paper, scale, GrainAdjustments::NONE)
+}
+
+/// The overlay tile: grain composited over the paper's tint wash, at full
+/// design strength with optional grain and matte adjustments. The overlay's
+/// intensity is applied by the window.
+pub fn composite_tile_adjusted(paper: &Paper, scale: usize, adjustments: GrainAdjustments) -> Tile {
+    let grain = grain_tile_adjusted(paper, scale, adjustments);
+    let matte = adjustments.matte.clamp(0.0, 1.0);
+    let tint_alpha = (paper.tint_alpha + 0.18 * matte).clamp(0.0, 1.0);
+    let r = paper.tint.r * (1.0 - matte) + 0.5 * matte;
+    let g = paper.tint.g * (1.0 - matte) + 0.5 * matte;
+    let b = paper.tint.b * (1.0 - matte) + 0.5 * matte;
+    let tint = [r * tint_alpha, g * tint_alpha, b * tint_alpha];
 
     let mut rgba = grain.rgba;
     for pixel in rgba.chunks_exact_mut(4) {
@@ -76,9 +113,14 @@ pub fn composite_tile(paper: &Paper, scale: usize) -> Tile {
     Tile { size: grain.size, rgba }
 }
 
-/// The translucent grain alone: speckles in the paper's dark and light
-/// colours, premultiplied.
+/// The translucent grain alone at default adjustments.
 pub fn grain_tile(paper: &Paper, scale: usize) -> Tile {
+    grain_tile_adjusted(paper, scale, GrainAdjustments::NONE)
+}
+
+/// The translucent grain alone: speckles in the paper's dark and light
+/// colours, premultiplied, scaled by `adjustments`.
+pub fn grain_tile_adjusted(paper: &Paper, scale: usize, adjustments: GrainAdjustments) -> Tile {
     let size = TILE_POINTS * scale.clamp(1, 2);
     let mut rgba = vec![0u8; size * size * 4];
     // A paper without visible grain (Clear Veil) is a flat wash; skip the
@@ -87,9 +129,10 @@ pub fn grain_tile(paper: &Paper, scale: usize) -> Tile {
         return Tile { size, rgba };
     }
 
-    let field = grain_field(paper, scale);
-    let dark_strength = paper.dark_strength.min(1.0);
-    let light_strength = paper.light_strength.min(1.0);
+    let field = grain_field_adjusted(paper, scale, adjustments);
+    let strength = adjustments.strength.max(0.0) as f32;
+    let dark_strength = (paper.dark_strength * strength).min(1.0);
+    let light_strength = (paper.light_strength * strength).min(1.0);
     for (value, pixel) in field.iter().zip(rgba.chunks_exact_mut(4)) {
         let delta = value - 0.5;
         let (color, alpha) = if delta < 0.0 {
@@ -111,23 +154,37 @@ fn to_byte(unit: f64) -> u8 {
     (unit.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
+/// The deterministic [0, 1] grain field at default adjustments.
+pub fn grain_field(paper: &Paper, scale: usize) -> Vec<f32> {
+    grain_field_adjusted(paper, scale, GrainAdjustments::NONE)
+}
+
 /// The deterministic [0, 1] grain field, row-major at the tile's pixel
 /// resolution. `scale` (1 or 2) changes sampling density, not structure.
-pub fn grain_field(paper: &Paper, scale: usize) -> Vec<f32> {
+pub fn grain_field_adjusted(paper: &Paper, scale: usize, adjustments: GrainAdjustments) -> Vec<f32> {
     let factor = scale.clamp(1, 2);
     let n = TILE_POINTS * factor;
+    let grain_scale = adjustments.scale;
 
-    let mut base = spectral_field(n, factor, paper);
+    let mut base = spectral_field(n, factor, paper, grain_scale);
 
     let fiber_strength = paper.fiber.strength.clamp(0.0, 1.0);
     if fiber_strength > 0.001 {
         let mut fiber_rng = SplitMix64::new(paper.seed.wrapping_add(0xA5B9_C4E3_D2F1_0678));
-        stamp_fiber_strands(&mut base, n, paper.fiber.angle, fiber_strength, factor as f32, &mut fiber_rng);
+        stamp_fiber_strands(
+            &mut base,
+            n,
+            paper.fiber.angle,
+            fiber_strength,
+            grain_scale as f32,
+            factor as f32,
+            &mut fiber_rng,
+        );
     }
 
     let roughness = paper.fiber.roughness.clamp(0.0, 1.0);
     if roughness > 0.001 {
-        let surface = surface_noise(n, paper.seed.wrapping_add(0x7E3D_A1B8_C9F0_5246), factor);
+        let surface = surface_noise(n, paper.seed.wrapping_add(0x7E3D_A1B8_C9F0_5246), grain_scale, factor);
         for (value, bump) in base.iter_mut().zip(surface) {
             // Roughness only darkens, like a veil of paper fibers.
             *value = (*value + bump.min(0.0) * roughness * 0.35).max(0.0);
@@ -139,7 +196,7 @@ pub fn grain_field(paper: &Paper, scale: usize) -> Vec<f32> {
 /// The v2 base: a random-phase, Hermitian-symmetric spectrum shaped by the
 /// paper's octaves, inverse-transformed into a real seamless field, then
 /// normalized and layered with weave, fiber splats, and flecks.
-fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
+fn spectral_field(n: usize, factor: usize, paper: &Paper, grain_scale: f64) -> Vec<f32> {
     let mut rng = SplitMix64::new(paper.seed);
 
     let total_weight: f32 = paper.octaves.iter().map(|octave| octave.weight).sum();
@@ -148,7 +205,7 @@ fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
         .octaves
         .iter()
         .map(|octave| {
-            let cell = (octave.cell as f64 * factor as f64).max(1.0);
+            let cell = (octave.cell as f64 * grain_scale * factor as f64).max(1.0);
             let k0 = (n as f64 / 2.0).min(n as f64 / (2.0 * cell)) as f32;
             let sigma = (k0 * 0.6).max(1.0);
             (k0, sigma, octave.weight / safe_total_weight)
@@ -233,7 +290,7 @@ fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
 
     if let Some(weave) = paper.weave {
         // Whole cycles across the tile, or the crosshatch would seam.
-        let period = (weave.period as f64 * factor as f64).max(1.0);
+        let period = (weave.period as f64 * grain_scale * factor as f64).max(1.0);
         let cycles = (n as f64 / period).round().max(1.0);
         let k = 2.0 * PI * cycles as f32 / n as f32;
         for y in 0..n {
@@ -244,7 +301,7 @@ fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
                 *value = (*value + (sx + sy) * 0.5 * weave.amplitude).clamp(0.0, 1.0);
             }
         }
-        stamp_fibers(&mut base, n, weave.amplitude, factor as f32, &mut rng);
+        stamp_fibers(&mut base, n, weave.amplitude, grain_scale as f32, factor as f32, &mut rng);
     }
 
     // The first of the coarsest octaves, as Swift's `max(by:)` picks it.
@@ -260,9 +317,17 @@ fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
 
 /// v4 fiber strands: tapered Gabor patches whose fibrils run along `angle`.
 /// They only darken, and wrap toroidally so the tile stays seamless.
-fn stamp_fiber_strands(field: &mut [f32], n: usize, angle: f32, strength: f32, pixel_scale: f32, rng: &mut SplitMix64) {
+fn stamp_fiber_strands(
+    field: &mut [f32],
+    n: usize,
+    angle: f32,
+    strength: f32,
+    scale: f32,
+    pixel_scale: f32,
+    rng: &mut SplitMix64,
+) {
     let nf = n as f32;
-    let grain = pixel_scale;
+    let grain = scale.max(0.25) * pixel_scale;
     let count = ((strength * 16.0).round() as i64).max(1);
     for _ in 0..count {
         let cx = (rng.unit_f32() * nf) as i64;
@@ -303,14 +368,15 @@ fn stamp_fiber_strands(field: &mut [f32], n: usize, angle: f32, strength: f32, p
 }
 
 /// Four octaves of tileable smoothstep value noise in [-1, 1].
-fn surface_noise(size: usize, seed: u64, factor: usize) -> Vec<f32> {
+fn surface_noise(size: usize, seed: u64, scale: f64, factor: usize) -> Vec<f32> {
+    let scale_f = (scale as f32).max(0.25);
     let mut rng = SplitMix64::new(seed);
     let mut out = vec![0.0f32; size * size];
     let factor = factor.max(1) as f32;
     let octaves = [(4.0, 0.40f32), (8.0, 0.30), (16.0, 0.20), (32.0, 0.10)];
     let total_weight: f32 = octaves.iter().map(|&(_, weight)| weight).sum();
     for (cell_points, weight) in octaves {
-        let cell = ((cell_points * factor).round() as usize).max(1);
+        let cell = ((cell_points * scale_f * factor).round() as usize).max(1);
         let g = (size / cell).max(1);
         let grid: Vec<f32> = (0..g * g).map(|_| rng.unit_f32() * 2.0 - 1.0).collect();
         let w = weight / total_weight;
@@ -338,17 +404,18 @@ fn surface_noise(size: usize, seed: u64, factor: usize) -> Vec<f32> {
 }
 
 /// Elongated, tapered fiber splats driven by the weave amplitude.
-fn stamp_fibers(field: &mut [f32], size: usize, amplitude: f32, pixel_scale: f32, rng: &mut SplitMix64) {
+fn stamp_fibers(field: &mut [f32], size: usize, amplitude: f32, scale: f32, pixel_scale: f32, rng: &mut SplitMix64) {
     if amplitude <= 0.001 {
         return;
     }
     let count = ((amplitude * 32.0).round() as i64).clamp(0, 48);
     let n = size as f32;
+    let grain = scale.max(0.25) * pixel_scale;
     for _ in 0..count {
         let cx = rng.unit_f32() * n;
         let cy = rng.unit_f32() * n;
         let angle = rng.unit_f32() * 2.0 * PI;
-        let length = (24.0 + rng.unit_f32() * 40.0) * pixel_scale;
+        let length = (24.0 + rng.unit_f32() * 40.0) * grain;
         let sign = if rng.unit_f32() < 0.5 { -1.0 } else { 1.0 };
         let intensity = sign * amplitude * (0.35 + rng.unit_f32() * 0.55);
         let (dx, dy) = (angle.cos(), angle.sin());
@@ -524,5 +591,28 @@ mod tests {
         let tile = grain_tile(&paper("recycled-kraft"), 1);
         let covered = tile.rgba.chunks_exact(4).filter(|pixel| pixel[3] > 0).count();
         assert!(covered > tile.rgba.len() / 4 / 2);
+    }
+
+    #[test]
+    fn grain_adjustments_scale_strength_and_matte_affect_output() {
+        let kraft = paper("recycled-kraft");
+        let base_field = grain_field(&kraft, 1);
+        let coarse_field = grain_field_adjusted(&kraft, 1, GrainAdjustments { scale: 2.0, ..GrainAdjustments::NONE });
+        assert_ne!(base_field, coarse_field);
+        assert!(coarse_field.iter().all(|v| (0.0..=1.0).contains(v)));
+
+        let low = grain_tile_adjusted(&kraft, 1, GrainAdjustments { strength: 0.25, ..GrainAdjustments::NONE });
+        let high = grain_tile_adjusted(&kraft, 1, GrainAdjustments { strength: 2.0, ..GrainAdjustments::NONE });
+        let low_alpha: u64 = low.rgba.chunks_exact(4).map(|p| p[3] as u64).sum();
+        let high_alpha: u64 = high.rgba.chunks_exact(4).map(|p| p[3] as u64).sum();
+        assert!(high_alpha > low_alpha, "higher strength should increase grain alpha");
+
+        // Matte softens Clear Veil's wash toward neutral gray and raises alpha by 0.18 * matte.
+        let veil = paper("clear-veil");
+        let matte_tile = composite_tile_adjusted(&veil, 1, GrainAdjustments { matte: 0.5, ..GrainAdjustments::NONE });
+        let expected_alpha = veil.tint_alpha + 0.18 * 0.5;
+        let expected_rgb = (veil.tint.r * 0.5 + 0.5 * 0.5) * expected_alpha;
+        let expected = [to_byte(expected_rgb), to_byte(expected_rgb), to_byte(expected_rgb), to_byte(expected_alpha)];
+        assert!(matte_tile.rgba.chunks_exact(4).all(|pixel| pixel == expected));
     }
 }
