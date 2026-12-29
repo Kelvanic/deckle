@@ -288,7 +288,12 @@ extension TexturePreset {
             ? [(1, 0.45), (2, 0.30), (4, 0.25)]
             : importedOctaves
         if blotch > 0.01 {
-            octaves.append((16, Float(blotch)))
+            let entry = (cell: 16, weight: Float(blotch))
+            if let index = octaves.firstIndex(where: { $0.cell > 16 }) {
+                octaves.insert(entry, at: index)
+            } else {
+                octaves.append(entry)
+            }
         }
 
         self.init(

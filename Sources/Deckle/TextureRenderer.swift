@@ -20,8 +20,11 @@ import CoreGraphics
 ///   fiber bundles plus multi-octave surface roughness. Frozen for saved v3
 ///   papers: its bundles are clipped patches striped across the fiber.
 /// - `.spectralFiber` (v4) keeps the v3 recipe but draws true strands that
-///   run along the fiber angle and taper at both ends. Built-ins and new
-///   custom papers use it.
+///   run along the fiber angle and taper at both ends. Default for new
+///   custom papers; spectral-fiber built-ins stay on it.
+/// - `.etched` (v5) replaces the spectral base with a native tileable
+///   gradient-noise field (SVG `feTurbulence type="fractalNoise"` style),
+///   then reuses the v4 fiber-strand and surface-roughness postprocess.
 ///
 /// All engines map their [0, 1] field to translucent dark/light speckles the
 /// same way, and all composite over screen content like a paper sheet would.
@@ -146,7 +149,7 @@ enum TextureRenderer {
         switch preset.engineVersion {
         case .legacy:
             image = legacyTile(preset: preset, adjustments: adjustments, cached: cached)
-        case .spectral, .spectralPlus, .spectralFiber:
+        case .spectral, .spectralPlus, .spectralFiber, .etched:
             image = spectralTile(preset: preset, adjustments: adjustments, scale: scale, cached: cached)
         }
 
@@ -383,7 +386,7 @@ enum TextureRenderer {
         switch preset.engineVersion {
         case .legacy:
             key = "\(preset.grainSignature)|\(adjustments.fieldCacheKey)"
-        case .spectral, .spectralPlus, .spectralFiber:
+        case .spectral, .spectralPlus, .spectralFiber, .etched:
             key = "\(preset.grainSignature)|\(adjustments.fieldCacheKey)|bs\(backingFactor)"
         }
         if cached, let hit = fieldCache.get(key) {
@@ -402,6 +405,8 @@ enum TextureRenderer {
             value = fiberSpectralField(size: fieldSize * backingFactor, backingFactor: backingFactor, preset: preset, adjustments: adjustments, strands: false)
         case .spectralFiber:
             value = fiberSpectralField(size: fieldSize * backingFactor, backingFactor: backingFactor, preset: preset, adjustments: adjustments, strands: true)
+        case .etched:
+            value = etchedSpectralField(size: fieldSize * backingFactor, backingFactor: backingFactor, preset: preset, adjustments: adjustments)
         }
 
         if cached { fieldCache.set(key, value) }
@@ -890,9 +895,6 @@ enum TextureRenderer {
         adjustments: GrainAdjustments,
         strands: Bool
     ) -> [Float] {
-        let n = size
-        let config = preset.v3Config ?? .default
-
         // 1. V2 spectral base
         var base = spectralField(
             size: size,
@@ -900,6 +902,30 @@ enum TextureRenderer {
             preset: preset,
             adjustments: adjustments
         )
+        applyingFiberPostprocess(
+            to: &base,
+            size: size,
+            backingFactor: backingFactor,
+            preset: preset,
+            adjustments: adjustments,
+            strands: strands
+        )
+        return base
+    }
+
+    /// Reuses the v4 fiber-strand and surface-roughness passes over an
+    /// already synthesized base field. Shared by v3, v4 and v5 so Paper Mill's
+    /// fiber controls behave identically for every fiber-config engine.
+    private static func applyingFiberPostprocess(
+        to base: inout [Float],
+        size: Int,
+        backingFactor: Int,
+        preset: TexturePreset,
+        adjustments: GrainAdjustments,
+        strands: Bool
+    ) {
+        let n = size
+        let config = preset.v3Config ?? .default
 
         // 2. Oriented fiber modulation
         let fiberStrength = max(0, min(1, config.fiberStrength))
@@ -987,8 +1013,143 @@ enum TextureRenderer {
                 base[i] = max(0, base[i] + darkening)
             }
         }
+    }
 
+    // MARK: - Etched (v5) engine
+
+    /// Native tileable gradient-noise base field in the style of SVG
+    /// `feTurbulence type="fractalNoise"`, followed by the existing v4
+    /// fiber and surface-roughness postprocess.
+    private static func etchedSpectralField(
+        size: Int,
+        backingFactor: Int,
+        preset: TexturePreset,
+        adjustments: GrainAdjustments
+    ) -> [Float] {
+        var base = etchedField(
+            size: size,
+            backingFactor: backingFactor,
+            preset: preset,
+            adjustments: adjustments
+        )
+        applyingFiberPostprocess(
+            to: &base,
+            size: size,
+            backingFactor: backingFactor,
+            preset: preset,
+            adjustments: adjustments,
+            strands: true
+        )
         return base
+    }
+
+    /// Tileable fractal gradient noise over the preset's octaves.
+    ///
+    /// Each octave's grid count is `round(256 / (cell * grainScale))`, clamped
+    /// to 1…256, so the logical tile structure is the same at 1x and 2x while
+    /// the sample density follows the backing scale. Samples sit at pixel
+    /// centers and wrap periodically at the grid edges. Corner gradients are
+    /// unnormalized diagonals whose signs come from the low two bits of a
+    /// seeded SplitMix-style hash of the wrapped corner coordinate; the four
+    /// corner dot products are interpolated with cubic smoothstep. The weighted
+    /// octave sum is divided by the total weight, scaled by 0.85, offset by
+    /// 0.5, and clamped to 0…1.
+    private static func etchedField(
+        size: Int,
+        backingFactor: Int,
+        preset: TexturePreset,
+        adjustments: GrainAdjustments
+    ) -> [Float] {
+        let n = size
+        let nf = Float(n)
+        let grainScale = max(1e-6, adjustments.scale)
+        let totalWeight = preset.octaves.reduce(Float(0)) { $0 + $1.weight }
+        let safeTotalWeight = totalWeight > 0 ? totalWeight : 1
+        var out = [Float](repeating: 0, count: n * n)
+
+        for octave in preset.octaves {
+            let cell = max(1, octave.cell)
+            let rawGrid = 256.0 / (Double(cell) * grainScale)
+            let grid = rawGrid.isFinite
+                ? max(1, min(256, Int(rawGrid.rounded())))
+                : 256
+            let gridF = Float(grid)
+            let weight = octave.weight
+
+            // Corner gradients depend only on the preset seed and the
+            // wrapped grid coordinate, so hash each corner once per octave.
+            var gradX = [Float](repeating: 0, count: grid * grid)
+            var gradY = [Float](repeating: 0, count: grid * grid)
+            for cy in 0..<grid {
+                for cx in 0..<grid {
+                    var hash = preset.seed
+                        ^ (UInt64(cx) &* 0x9E37_79B9_7F4A_7C15)
+                        ^ (UInt64(cy) &* 0xBF58_476D_1CE4_E5B9)
+                    hash ^= hash >> 30
+                    hash = hash &* 0x94D0_49BB_1331_11EB
+                    hash ^= hash >> 31
+                    let index = cy * grid + cx
+                    gradX[index] = (hash & 1) != 0 ? -1 : 1
+                    gradY[index] = (hash & 2) != 0 ? -1 : 1
+                }
+            }
+
+            for y in 0..<n {
+                let py = (Float(y) + 0.5) / nf * gridF
+                let iy = Int(py.rounded(.down))
+                let fy = py - Float(iy)
+                let y0 = ((iy % grid) + grid) % grid
+                let y1 = (y0 + 1) % grid
+                let ty = fy * fy * (3 - 2 * fy)
+                let row = y * n
+                let row0 = y0 * grid
+                let row1 = y1 * grid
+
+                for x in 0..<n {
+                    let px = (Float(x) + 0.5) / nf * gridF
+                    let ix = Int(px.rounded(.down))
+                    let fx = px - Float(ix)
+                    let x0 = ((ix % grid) + grid) % grid
+                    let x1 = (x0 + 1) % grid
+                    let tx = fx * fx * (3 - 2 * fx)
+
+                    let i00 = row0 + x0
+                    let i10 = row0 + x1
+                    let i01 = row1 + x0
+                    let i11 = row1 + x1
+                    let d00 = gradX[i00] * fx + gradY[i00] * fy
+                    let d10 = gradX[i10] * (fx - 1) + gradY[i10] * fy
+                    let d01 = gradX[i01] * fx + gradY[i01] * (fy - 1)
+                    let d11 = gradX[i11] * (fx - 1) + gradY[i11] * (fy - 1)
+                    let top = d00 + (d10 - d00) * tx
+                    let bottom = d01 + (d11 - d01) * tx
+                    let noise = top + (bottom - top) * ty
+                    out[row + x] += noise * weight
+                }
+            }
+        }
+
+        for i in 0..<out.count {
+            out[i] = min(1, max(0, out[i] / safeTotalWeight * 0.85 + 0.5))
+        }
+
+        if let weave = preset.weave {
+            // Whole cycles across the logical tile, matching the legacy
+            // crosshatch, so the weave itself never seams.
+            let period = max(1.0, Double(weave.period) * adjustments.scale * Double(backingFactor))
+            let cycles = max(1, (Double(n) / period).rounded())
+            let k = 2 * Float.pi * Float(cycles) / nf
+            for y in 0..<n {
+                let sy = sin(Float(y) * k)
+                let row = y * n
+                for x in 0..<n {
+                    let sx = sin(Float(x) * k)
+                    let i = row + x
+                    out[i] = min(1, max(0, out[i] + (sx + sy) * 0.5 * weave.amplitude))
+                }
+            }
+        }
+        return out
     }
 
     /// v4 fiber strands. Each strand is a Gabor patch whose carrier varies

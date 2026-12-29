@@ -81,7 +81,8 @@ CI and releases use `macos-15` with Xcode 16.4. `.github/workflows/ci.yml` runs 
   - `.legacy` must remain byte-compatible for version-less historical custom papers. It seeds from the stored `seed` (which equals djb2 of the original id), never from the current id.
   - `.spectral` remains available for v2 custom papers and compatibility fixtures.
   - `.spectralPlus` (v3) must remain byte-compatible for saved v3 papers (pinned hash). Its fiber bundles are known to render as clipped patches striped across the fiber; do not fix them in place.
-  - `.spectralFiber` (v4, `TextureEngineVersion.current`) is used by all built-in presets and newly created papers; it keeps the v3 recipe but draws tapered strands whose fibrils run along `fiberAngle`.
+  - `.spectralFiber` (v4, `TextureEngineVersion.current`) is used by the original 26 built-in presets and newly created papers; it keeps the v3 recipe but draws tapered strands whose fibrils run along `fiberAngle`.
+  - `.etched` (v5) is used by the 10 etched built-in presets and custom papers duplicated from them; it replaces the spectral base with periodic gradient noise and shares the v4 fiber-strand and surface-roughness postprocess.
 - Stable seeds must round-trip through JSON. Never use Swift `hashValue` for deterministic output.
 - Preserve Hermitian symmetry, inverse-FFT normalization, seamless wrapping, and backing-scale behavior in the spectral engine. The v3 and v4 fiber passes build on `spectralField` unchanged and only darken the resulting field, so they inherit these invariants.
 - Renderer caches are bounded LRUs and intentionally main-thread-only. Do not call them concurrently without redesigning synchronization.

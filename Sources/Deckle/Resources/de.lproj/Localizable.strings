@@ -29,6 +29,7 @@
 "Back to paper" = "Filter wieder anzeigen";
 "Balanced" = "Ausgewogen";
 "Balanced gray, fine quiet grain" = "Ausgewogenes Grau, feine dezente Körnung";
+"Basalt Ink" = "Basalttinte";
 "Binder's linen weave" = "Leinenstruktur eines Bucheinbands";
 "Black/white" = "Schwarz/weiß";
 "Blotch" = "Flecken";
@@ -40,6 +41,7 @@
 "Build the texture" = "Textur gestalten";
 "Cancel" = "Abbrechen";
 "Cat" = "Katze";
+"Chalk Bloom" = "Kreideblüte";
 "Check Again" = "Erneut prüfen";
 "Check for Updates" = "Nach Updates suchen";
 "Checking…" = "Wird geprüft…";
@@ -124,11 +126,13 @@
 "Fine ribbed cotton sheet" = "Baumwollpapier mit feinen Rippen";
 "Finish your Paper Mill preview to use desk setups." = "Beende die Vorschau, um Profile zu verwenden.";
 "Fish" = "Fisch";
+"Flax Twill" = "Flachsköper";
 "Focus" = "Fokus";
 "Foxed Amber" = "Patinierter Bernstein";
 "Frost Glassine" = "Mattes Pergamin";
 "Gesso Ground" = "Gessogrund";
 "Give it a name" = "Gib deinem Papier einen Namen";
+"Glacier Film" = "Gletscherfilm";
 "Good retention" = "Kontrast gut erhalten";
 "Grain" = "Körnung";
 "Grain Scale" = "Korngröße";
@@ -142,6 +146,7 @@
 "Hide %@" = "%@ ausblenden";
 "Hide from macOS screenshots" = "In macOS-Screenshots ausblenden";
 "Hides in listed apps" = "In den aufgelisteten Apps ausgeblendet";
+"Honey Leaf" = "Honigblatt";
 "Import Papers…" = "Papiere importieren…";
 "Ink Stone" = "Tintenstein";
 "Install Update" = "Update installieren";
@@ -171,6 +176,7 @@
 "Midnight Slate" = "Mitternachtsschiefer";
 "Mix a finish. Try it on your screen. Save when it feels right." = "Gestalte die Textur, teste sie und speichere sie.";
 "Mood" = "Stimmung";
+"Moss Nap" = "Moosflor";
 "Muted botanical green" = "Gedämpftes Pflanzengrün";
 "My Papers" = "Meine Papiere";
 "Name" = "Name";
@@ -211,8 +217,10 @@
 "Pattern Load" = "Musterdichte";
 "Pause paper" = "Filter pausieren";
 "Paused" = "Angehalten";
+"Pearl Dust" = "Perlenstaub";
 "Pet mood" = "Stimmung des Begleiters";
 "Pet size" = "Größe des Begleiters";
+"Petal Pulp" = "Blütenfasern";
 "Pets" = "Begleiter";
 "Pets are click-through and need no extra permissions. They honor your display and app-rule settings, and rest when Reduce Motion or Low Power Mode is on." = "Klicks gehen durch die Begleiter hindurch. Zusätzliche Berechtigungen sind nicht nötig. Sie beachten Bildschirm- und App-Regeln und ruhen bei „Bewegung reduzieren“ oder im Stromsparmodus.";
 "Playful" = "Spielerisch";
@@ -253,6 +261,7 @@
 "Settings" = "Einstellungen";
 "Shared with the menu — the level this paper will actually be seen at." = "Wie im Menü, damit du die tatsächliche Wirkung siehst.";
 "Shows only in listed apps" = "Wird nur in den aufgeführten Apps angezeigt";
+"Silk Loom" = "Seidenwebstuhl";
 "Size" = "Größe";
 "Sized artist's ground, matte fiber veil" = "Geleimter Malgrund mit mattem Faserschleier";
 "Slate Veil" = "Schieferschleier";
@@ -266,6 +275,7 @@
 "Soft blush wash" = "Sanfte rosige Tönung";
 "Stop Preview" = "Vorschau beenden";
 "Strong" = "Stark";
+"Studio Duck" = "Atelierleinwand";
 "Surface Roughness" = "Oberflächenrauheit";
 "Take a little break." = "Machen Sie eine kleine Pause.";
 "Temporarily hide overlay:" = "Filter vorübergehend ausblenden:";

@@ -29,6 +29,7 @@
 "Back to paper" = "恢复滤镜";
 "Balanced" = "均衡";
 "Balanced gray, fine quiet grain" = "柔和灰色，细腻低调的纹理";
+"Basalt Ink" = "玄武岩墨";
 "Binder's linen weave" = "书籍装帧亚麻织纹";
 "Black/white" = "黑白对比度";
 "Blotch" = "斑驳";
@@ -40,6 +41,7 @@
 "Build the texture" = "调配纹理";
 "Cancel" = "取消";
 "Cat" = "猫咪";
+"Chalk Bloom" = "白垩花";
 "Check Again" = "再次检查";
 "Check for Updates" = "检查更新";
 "Checking…" = "正在检查…";
@@ -124,11 +126,13 @@
 "Fine ribbed cotton sheet" = "细密帘纹棉纸";
 "Finish your Paper Mill preview to use desk setups." = "请先结束纸张工坊预览，再使用桌面方案。";
 "Fish" = "鱼儿";
+"Flax Twill" = "亚麻斜纹";
 "Focus" = "专注";
 "Foxed Amber" = "琥珀旧纸";
 "Frost Glassine" = "磨砂玻璃纸";
 "Gesso Ground" = "石膏底纸";
 "Give it a name" = "为它起个名字";
+"Glacier Film" = "冰川薄膜";
 "Good retention" = "对比度保留良好";
 "Grain" = "纹理";
 "Grain Scale" = "纹理大小";
@@ -142,6 +146,7 @@
 "Hide %@" = "隐藏 %@";
 "Hide from macOS screenshots" = "在 macOS 截屏中隐藏滤镜";
 "Hides in listed apps" = "在列表中的应用里隐藏";
+"Honey Leaf" = "蜜色叶";
 "Import Papers…" = "导入纸张…";
 "Ink Stone" = "砚石";
 "Install Update" = "安装更新";
@@ -171,6 +176,7 @@
 "Midnight Slate" = "午夜板岩";
 "Mix a finish. Try it on your screen. Save when it feels right." = "调配效果，在屏幕上试试，满意后再保存。";
 "Mood" = "心情";
+"Moss Nap" = "苔藓绒";
 "Muted botanical green" = "低饱和植物绿";
 "My Papers" = "我的纸张";
 "Name" = "名称";
@@ -211,8 +217,10 @@
 "Pattern Load" = "纹理显著度";
 "Pause paper" = "暂停滤镜";
 "Paused" = "已暂停";
+"Pearl Dust" = "珍珠粉";
 "Pet mood" = "宠物心情";
 "Pet size" = "宠物大小";
+"Petal Pulp" = "花瓣纸浆";
 "Pets" = "宠物";
 "Pets are click-through and need no extra permissions. They honor your display and app-rule settings, and rest when Reduce Motion or Low Power Mode is on." = "宠物支持点击穿透，无需额外权限。宠物会遵循显示器和应用规则，并在“减弱动态效果”或低电量模式下休息。";
 "Playful" = "活泼";
@@ -253,6 +261,7 @@
 "Settings" = "设置";
 "Shared with the menu — the level this paper will actually be seen at." = "与菜单中的强度同步，预览纸张的实际显示效果。";
 "Shows only in listed apps" = "仅在列表中的应用里显示";
+"Silk Loom" = "丝织纹";
 "Size" = "大小";
 "Sized artist's ground, matte fiber veil" = "艺术纸底，哑光纤维薄层";
 "Slate Veil" = "板岩薄纱";
@@ -266,6 +275,7 @@
 "Soft blush wash" = "柔和浅粉底色";
 "Stop Preview" = "停止预览";
 "Strong" = "较强";
+"Studio Duck" = "画室帆布";
 "Surface Roughness" = "表面粗糙度";
 "Take a little break." = "让滤镜歇一会儿。";
 "Temporarily hide overlay:" = "暂时隐藏滤镜：";
