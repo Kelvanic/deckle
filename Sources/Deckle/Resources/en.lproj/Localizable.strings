@@ -29,6 +29,7 @@
 "Back to paper" = "Back to paper";
 "Balanced" = "Balanced";
 "Balanced gray, fine quiet grain" = "Balanced gray, fine quiet grain";
+"Basalt Ink" = "Basalt Ink";
 "Binder's linen weave" = "Binder's linen weave";
 "Black/white" = "Black/white";
 "Blotch" = "Blotch";
@@ -40,6 +41,7 @@
 "Build the texture" = "Build the texture";
 "Cancel" = "Cancel";
 "Cat" = "Cat";
+"Chalk Bloom" = "Chalk Bloom";
 "Check Again" = "Check Again";
 "Check for Updates" = "Check for Updates";
 "Checking…" = "Checking…";
@@ -124,11 +126,13 @@
 "Fine ribbed cotton sheet" = "Fine ribbed cotton sheet";
 "Finish your Paper Mill preview to use desk setups." = "Finish your Paper Mill preview to use desk setups.";
 "Fish" = "Fish";
+"Flax Twill" = "Flax Twill";
 "Focus" = "Focus";
 "Foxed Amber" = "Foxed Amber";
 "Frost Glassine" = "Frost Glassine";
 "Gesso Ground" = "Gesso Ground";
 "Give it a name" = "Give it a name";
+"Glacier Film" = "Glacier Film";
 "Good retention" = "Good retention";
 "Grain" = "Grain";
 "Grain Scale" = "Grain Scale";
@@ -142,6 +146,7 @@
 "Hide %@" = "Hide %@";
 "Hide from macOS screenshots" = "Hide from macOS screenshots";
 "Hides in listed apps" = "Hides in listed apps";
+"Honey Leaf" = "Honey Leaf";
 "Import Papers…" = "Import Papers…";
 "Ink Stone" = "Ink Stone";
 "Install Update" = "Install Update";
@@ -171,6 +176,7 @@
 "Midnight Slate" = "Midnight Slate";
 "Mix a finish. Try it on your screen. Save when it feels right." = "Mix a finish. Try it on your screen. Save when it feels right.";
 "Mood" = "Mood";
+"Moss Nap" = "Moss Nap";
 "Muted botanical green" = "Muted botanical green";
 "My Papers" = "My Papers";
 "Name" = "Name";
@@ -211,8 +217,10 @@
 "Pattern Load" = "Pattern Load";
 "Pause paper" = "Pause paper";
 "Paused" = "Paused";
+"Pearl Dust" = "Pearl Dust";
 "Pet mood" = "Pet mood";
 "Pet size" = "Pet size";
+"Petal Pulp" = "Petal Pulp";
 "Pets" = "Pets";
 "Pets are click-through and need no extra permissions. They honor your display and app-rule settings, and rest when Reduce Motion or Low Power Mode is on." = "Pets are click-through and need no extra permissions. They honor your display and app-rule settings, and rest when Reduce Motion or Low Power Mode is on.";
 "Playful" = "Playful";
@@ -253,19 +261,10 @@
 "Settings" = "Settings";
 "Shared with the menu — the level this paper will actually be seen at." = "Shared with the menu — the level this paper will actually be seen at.";
 "Shows only in listed apps" = "Shows only in listed apps";
+"Silk Loom" = "Silk Loom";
 "Size" = "Size";
 "Sized artist's ground, matte fiber veil" = "Sized artist's ground, matte fiber veil";
 "Slate Veil" = "Slate Veil";
-"Chalk Bloom" = "Chalk Bloom";
-"Pearl Dust" = "Pearl Dust";
-"Silk Loom" = "Silk Loom";
-"Honey Leaf" = "Honey Leaf";
-"Flax Twill" = "Flax Twill";
-"Studio Duck" = "Studio Duck";
-"Petal Pulp" = "Petal Pulp";
-"Glacier Film" = "Glacier Film";
-"Moss Nap" = "Moss Nap";
-"Basalt Ink" = "Basalt Ink";
 "Sleepy" = "Sleepy";
 "Small" = "Small";
 "Smooth" = "Smooth";
@@ -276,6 +275,7 @@
 "Soft blush wash" = "Soft blush wash";
 "Stop Preview" = "Stop Preview";
 "Strong" = "Strong";
+"Studio Duck" = "Studio Duck";
 "Surface Roughness" = "Surface Roughness";
 "Take a little break." = "Take a little break.";
 "Temporarily hide overlay:" = "Temporarily hide overlay:";

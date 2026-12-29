@@ -11,7 +11,8 @@ enum PaperSearch {
         let tags = [preset.isDark ? "dark black" : "light white",
                     preset.weave != nil ? "weave woven cotton" : "smooth",
                     isCustom ? "custom my paper" : "built in",
-                    preset.isQuietReading ? "quiet reading low pattern" : ""]
+                    preset.isQuietReading ? "quiet reading low pattern" : "",
+                    preset.engineVersion == .etched ? "etched" : ""]
         // The tag words a card shows, so whatever is on screen can be typed.
         var cardTags = [preset.isDark ? "Dark paper" : "", preset.weave != nil ? "Woven" : "",
                         isCustom ? "Custom" : "", preset.isQuietReading ? "Quiet reading" : ""]

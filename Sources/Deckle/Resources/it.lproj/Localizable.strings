@@ -29,6 +29,7 @@
 "Back to paper" = "Torna al filtro";
 "Balanced" = "Equilibrato";
 "Balanced gray, fine quiet grain" = "Grigio equilibrato, grana fine e discreta";
+"Basalt Ink" = "Inchiostro di basalto";
 "Binder's linen weave" = "Trama di lino da legatoria";
 "Black/white" = "Nero/bianco";
 "Blotch" = "Macchie";
@@ -40,6 +41,7 @@
 "Build the texture" = "Crea la texture";
 "Cancel" = "Annulla";
 "Cat" = "Gatto";
+"Chalk Bloom" = "Fiore di gesso";
 "Check Again" = "Verifica di nuovo";
 "Check for Updates" = "Cerca aggiornamenti";
 "Checking…" = "Verifica…";
@@ -124,11 +126,13 @@
 "Fine ribbed cotton sheet" = "Carta di cotone a coste sottili";
 "Finish your Paper Mill preview to use desk setups." = "Termina l’anteprima per usare i profili.";
 "Fish" = "Pesce";
+"Flax Twill" = "Saia di lino";
 "Focus" = "Concentrazione";
 "Foxed Amber" = "Ambra invecchiata";
 "Frost Glassine" = "Carta glassine satinata";
 "Gesso Ground" = "Fondo a gesso";
 "Give it a name" = "Dai un nome";
+"Glacier Film" = "Pellicola glaciale";
 "Good retention" = "Contrasto ben preservato";
 "Grain" = "Grana";
 "Grain Scale" = "Dimensione della grana";
@@ -142,6 +146,7 @@
 "Hide %@" = "Nascondi %@";
 "Hide from macOS screenshots" = "Nascondi negli screenshot di macOS";
 "Hides in listed apps" = "Nascosto nelle app elencate";
+"Honey Leaf" = "Foglia di miele";
 "Import Papers…" = "Importa carte…";
 "Ink Stone" = "Pietra dell'inchiostro";
 "Install Update" = "Installa aggiornamento";
@@ -171,6 +176,7 @@
 "Midnight Slate" = "Ardesia di mezzanotte";
 "Mix a finish. Try it on your screen. Save when it feels right." = "Regola la texture, provala sullo schermo e salvala.";
 "Mood" = "Umore";
+"Moss Nap" = "Velluto di muschio";
 "Muted botanical green" = "Verde vegetale tenue";
 "My Papers" = "Le mie carte";
 "Name" = "Nome";
@@ -211,8 +217,10 @@
 "Pattern Load" = "Densità del motivo";
 "Pause paper" = "Metti in pausa";
 "Paused" = "In pausa";
+"Pearl Dust" = "Polvere di perla";
 "Pet mood" = "Umore del compagno";
 "Pet size" = "Dimensione del compagno";
+"Petal Pulp" = "Polpa di petali";
 "Pets" = "Compagni";
 "Pets are click-through and need no extra permissions. They honor your display and app-rule settings, and rest when Reduce Motion or Low Power Mode is on." = "I clic attraversano i compagni, senza permessi aggiuntivi. Seguono le regole di schermi e app e restano fermi con “Riduci movimento” o la modalità Risparmio energetico.";
 "Playful" = "Giocoso";
@@ -253,19 +261,10 @@
 "Settings" = "Impostazioni";
 "Shared with the menu — the level this paper will actually be seen at." = "La stessa intensità del menu, per vedere il risultato reale.";
 "Shows only in listed apps" = "Viene visualizzato solo nelle app elencate";
+"Silk Loom" = "Telaio di seta";
 "Size" = "Dimensione";
 "Sized artist's ground, matte fiber veil" = "Fondo artistico collato con velo di fibre opaco";
 "Slate Veil" = "Velo di ardesia";
-"Chalk Bloom" = "Fiore di gesso";
-"Pearl Dust" = "Polvere di perla";
-"Silk Loom" = "Telaio di seta";
-"Honey Leaf" = "Foglia di miele";
-"Flax Twill" = "Saia di lino";
-"Studio Duck" = "Tela da studio";
-"Petal Pulp" = "Polpa di petali";
-"Glacier Film" = "Pellicola glaciale";
-"Moss Nap" = "Velluto di muschio";
-"Basalt Ink" = "Inchiostro di basalto";
 "Sleepy" = "Assonnato";
 "Small" = "Piccolo";
 "Smooth" = "Liscio";
@@ -276,6 +275,7 @@
 "Soft blush wash" = "Tonalità rosa tenue";
 "Stop Preview" = "Interrompi anteprima";
 "Strong" = "Forte";
+"Studio Duck" = "Tela da studio";
 "Surface Roughness" = "Rugosità superficiale";
 "Take a little break." = "Prenditi una piccola pausa.";
 "Temporarily hide overlay:" = "Nascondi il filtro per:";

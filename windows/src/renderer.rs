@@ -117,7 +117,7 @@ pub fn grain_field(paper: &Paper, scale: usize) -> Vec<f32> {
     let factor = scale.clamp(1, 2);
     let n = TILE_POINTS * factor;
 
-    let mut base = if paper.etched { etched_field(n, factor, paper) } else { spectral_field(n, factor, paper) };
+    let mut base = if paper.etched { etched_field(n, factor, paper, 1.0) } else { spectral_field(n, factor, paper) };
 
     let fiber_strength = paper.fiber.strength.clamp(0.0, 1.0);
     if fiber_strength > 0.001 {
@@ -232,7 +232,7 @@ fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
     base.iter_mut().for_each(|value| *value = *value * 0.5 + 0.5);
 
     if let Some(weave) = paper.weave {
-        apply_weave_crosshatch(&mut base, n, factor, weave);
+        apply_weave_crosshatch(&mut base, n, factor, 1.0, weave);
         stamp_fibers(&mut base, n, weave.amplitude, factor as f32, &mut rng);
     }
 
@@ -249,20 +249,22 @@ fn spectral_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
 
 /// Etched (v5) base: tileable fractal gradient noise in the style of SVG
 /// `feTurbulence type="fractalNoise"`, over the paper's octaves.
-fn etched_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
+fn etched_field(n: usize, factor: usize, paper: &Paper, grain_scale: f64) -> Vec<f32> {
     let nf = n as f32;
-    // The Windows port has no grain-scale adjustment; it is fixed at 1.
-    let grain_scale = 1.0f64;
+    let safe_grain_scale = grain_scale.max(1e-6);
     let total_weight: f32 = paper.octaves.iter().map(|octave| octave.weight).sum();
     let safe_total_weight = if total_weight > 0.0 { total_weight } else { 1.0 };
     let mut out = vec![0.0f32; n * n];
 
     for octave in paper.octaves {
         let cell = octave.cell.max(1);
-        let raw_grid = 256.0 / (cell as f64 * grain_scale);
-        let grid = raw_grid.round().clamp(1.0, 256.0) as usize;
+        let raw_grid = 256.0 / (cell as f64 * safe_grain_scale);
+        let grid = if raw_grid.is_finite() { raw_grid.round().clamp(1.0, 256.0) as usize } else { 256 };
         let grid_f = grid as f32;
         let weight = octave.weight;
+
+        let gradients: Vec<(f32, f32)> =
+            (0..grid * grid).map(|i| etched_gradient(paper.seed, i % grid, i / grid)).collect();
 
         for y in 0..n {
             let py = (y as f32 + 0.5) / nf * grid_f;
@@ -272,6 +274,8 @@ fn etched_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
             let y1 = (y0 + 1) % grid;
             let ty = fy * fy * (3.0 - 2.0 * fy);
             let row = y * n;
+            let row0 = y0 * grid;
+            let row1 = y1 * grid;
 
             for x in 0..n {
                 let px = (x as f32 + 0.5) / nf * grid_f;
@@ -281,10 +285,10 @@ fn etched_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
                 let x1 = (x0 + 1) % grid;
                 let tx = fx * fx * (3.0 - 2.0 * fx);
 
-                let g00 = etched_gradient(paper.seed, x0, y0);
-                let g10 = etched_gradient(paper.seed, x1, y0);
-                let g01 = etched_gradient(paper.seed, x0, y1);
-                let g11 = etched_gradient(paper.seed, x1, y1);
+                let g00 = gradients[row0 + x0];
+                let g10 = gradients[row0 + x1];
+                let g01 = gradients[row1 + x0];
+                let g11 = gradients[row1 + x1];
 
                 let d00 = g00.0 * fx + g00.1 * fy;
                 let d10 = g10.0 * (fx - 1.0) + g10.1 * fy;
@@ -304,7 +308,7 @@ fn etched_field(n: usize, factor: usize, paper: &Paper) -> Vec<f32> {
     }
 
     if let Some(weave) = paper.weave {
-        apply_weave_crosshatch(&mut out, n, factor, weave);
+        apply_weave_crosshatch(&mut out, n, factor, grain_scale, weave);
     }
     out
 }
@@ -324,8 +328,8 @@ fn etched_gradient(seed: u64, x: usize, y: usize) -> (f32, f32) {
 
 /// Woven crosshatch of whole cycles across the tile, shared by the spectral
 /// and etched bases so the weave itself never seams.
-fn apply_weave_crosshatch(field: &mut [f32], n: usize, factor: usize, weave: Weave) {
-    let period = (weave.period as f64 * factor as f64).max(1.0);
+fn apply_weave_crosshatch(field: &mut [f32], n: usize, factor: usize, grain_scale: f64, weave: Weave) {
+    let period = (weave.period as f64 * grain_scale * factor as f64).max(1.0);
     let cycles = (n as f64 / period).round().max(1.0);
     let k = 2.0 * PI * cycles as f32 / n as f32;
     for y in 0..n {

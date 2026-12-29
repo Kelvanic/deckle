@@ -29,6 +29,7 @@
 "Back to paper" = "필터로 돌아가기";
 "Balanced" = "균형 잡힌";
 "Balanced gray, fine quiet grain" = "차분한 회색과 은은한 미세 입자";
+"Basalt Ink" = "현무암 잉크";
 "Binder's linen weave" = "제본용 리넨 직조 무늬";
 "Black/white" = "흑백 대비";
 "Blotch" = "얼룩";
@@ -40,6 +41,7 @@
 "Build the texture" = "질감 만들기";
 "Cancel" = "취소";
 "Cat" = "고양이";
+"Chalk Bloom" = "분필꽃";
 "Check Again" = "다시 확인";
 "Check for Updates" = "업데이트 확인";
 "Checking…" = "확인 중…";
@@ -124,11 +126,13 @@
 "Fine ribbed cotton sheet" = "가는 골 무늬의 면지";
 "Finish your Paper Mill preview to use desk setups." = "미리보기를 종료하면 데스크 프리셋을 사용할 수 있습니다.";
 "Fish" = "물고기";
+"Flax Twill" = "아마 능직";
 "Focus" = "집중";
 "Foxed Amber" = "오래된 호박빛 종이";
 "Frost Glassine" = "프로스트 글라신지";
 "Gesso Ground" = "젯소 바탕";
 "Give it a name" = "이름을 지어주세요";
+"Glacier Film" = "빙하 필름";
 "Good retention" = "대비 보존 양호";
 "Grain" = "텍스처";
 "Grain Scale" = "입자 크기";
@@ -142,6 +146,7 @@
 "Hide %@" = "%@ 숨기기";
 "Hide from macOS screenshots" = "macOS 스크린샷에서 숨기기";
 "Hides in listed apps" = "나열된 앱에서 숨깁니다.";
+"Honey Leaf" = "꿀빛 잎";
 "Import Papers…" = "종이 가져오기…";
 "Ink Stone" = "벼루";
 "Install Update" = "업데이트 설치";
@@ -171,6 +176,7 @@
 "Midnight Slate" = "미드나잇 슬레이트";
 "Mix a finish. Try it on your screen. Save when it feels right." = "질감을 조절하고 화면에서 확인한 뒤 마음에 들면 저장하세요.";
 "Mood" = "기분";
+"Moss Nap" = "이끼 보풀";
 "Muted botanical green" = "차분한 보태니컬 그린";
 "My Papers" = "내 종이";
 "Name" = "이름";
@@ -211,8 +217,10 @@
 "Pattern Load" = "무늬 강도";
 "Pause paper" = "필터 일시 중지";
 "Paused" = "일시중지됨";
+"Pearl Dust" = "진주 가루";
 "Pet mood" = "반려동물 기분";
 "Pet size" = "반려동물 크기";
+"Petal Pulp" = "꽃잎 펄프";
 "Pets" = "반려동물";
 "Pets are click-through and need no extra permissions. They honor your display and app-rule settings, and rest when Reduce Motion or Low Power Mode is on." = "반려동물 위를 클릭해도 뒤의 창을 조작할 수 있습니다. 추가 권한 없이 디스플레이 및 앱 규칙을 따르며, ‘동작 줄이기’ 또는 저전력 모드가 켜지면 휴식합니다.";
 "Playful" = "놀기 좋아하는";
@@ -253,19 +261,10 @@
 "Settings" = "설정";
 "Shared with the menu — the level this paper will actually be seen at." = "메뉴와 같은 강도 설정으로 실제 표시 결과를 확인합니다.";
 "Shows only in listed apps" = "나열된 앱에만 표시";
+"Silk Loom" = "비단 직조";
 "Size" = "크기";
 "Sized artist's ground, matte fiber veil" = "미술용 바탕재 같은 무광 섬유층";
 "Slate Veil" = "슬레이트 베일";
-"Chalk Bloom" = "분필꽃";
-"Pearl Dust" = "진주 가루";
-"Silk Loom" = "비단 직조";
-"Honey Leaf" = "꿀빛 잎";
-"Flax Twill" = "아마 능직";
-"Studio Duck" = "화실 캔버스";
-"Petal Pulp" = "꽃잎 펄프";
-"Glacier Film" = "빙하 필름";
-"Moss Nap" = "이끼 보풀";
-"Basalt Ink" = "현무암 잉크";
 "Sleepy" = "졸린";
 "Small" = "작음";
 "Smooth" = "매끄러움";
@@ -276,6 +275,7 @@
 "Soft blush wash" = "부드러운 연분홍 바탕색";
 "Stop Preview" = "미리보기 중지";
 "Strong" = "강한";
+"Studio Duck" = "화실 캔버스";
 "Surface Roughness" = "표면 거칠기";
 "Take a little break." = "잠시 휴식을 취하세요.";
 "Temporarily hide overlay:" = "필터를 잠시 숨기기:";

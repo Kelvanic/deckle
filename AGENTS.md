@@ -34,7 +34,7 @@ CI and releases use `macos-15` with Xcode 16.4. `.github/workflows/ci.yml` runs 
 | Area | Files | Responsibility |
 |---|---|---|
 | App entry and state | `DeckleApp.swift`, `AppState.swift`, `DeskSetup.swift` | MenuBarExtra, application lifecycle, persisted settings and desk setups, tolerant loading, transient preview state |
-| Overlay | `OverlayController.swift`, `OverlayWindow.swift` | One click-through retained-mode window per display |
+| Overlay | `OverlayController.swift`, `OverlayWindow.swift`, `OverlaySpace.swift` | One click-through retained-mode window per display, kept in a separate compositor space |
 | Rendering | `TexturePreset.swift`, `TextureRenderer.swift` | Versioned texture recipes, legacy/spectral/fiber engines, bounded caches |
 | Main menu | `MenuView.swift`, `HeroCardView.swift`, `PaperBallView.swift`, `DeskSetupsView.swift`, `PresetCardView.swift`, `PaperSearch.swift`, `QuickControlsView.swift`, `MenuPopover.swift`, `MenuDismiss.swift`, `StudioStyle.swift`, `PetsView.swift` | Status, desk setups, search, paper library, pets panel, controls, popover sizing and dismissal, Echo companion animation, shared palette, paper samples, and studio controls |
 | Pets | `Pet.swift`, `PetArtwork.swift`, `PetController.swift` | Pet kind/mood/size/display state, deterministic motion cycles, layered paper-cut artwork, and the single small click-through pet window |
@@ -58,6 +58,7 @@ CI and releases use `macos-15` with Xcode 16.4. `.github/workflows/ci.yml` runs 
 - Maintain one `OverlayWindow` per connected display.
 - Overlay windows must remain borderless, transparent, click-through, retained-mode, and at `.screenSaver` level.
 - Preserve `canJoinAllSpaces`, `.stationary`, `.fullScreenAuxiliary`, and `.ignoresCycle` behavior.
+- The paper must be a layer in an AppKit panel. Never create its window directly through SkyLight: that made WindowServer's GPU work several times higher. Private entry points belong only in `OverlaySpace.swift`, and the panel must still show when they are missing.
 - Per-display exclusions always win, including during Paper Mill preview.
 - A Paper Mill preview may override enabled, snoozed, and app-rule visibility so an unsaved paper can be judged on screen.
 - Do not allocate display-sized texture bitmaps. `TextureView` must continue using a small tiled layer pattern.
@@ -80,7 +81,8 @@ CI and releases use `macos-15` with Xcode 16.4. `.github/workflows/ci.yml` runs 
   - `.legacy` must remain byte-compatible for version-less historical custom papers. It seeds from the stored `seed` (which equals djb2 of the original id), never from the current id.
   - `.spectral` remains available for v2 custom papers and compatibility fixtures.
   - `.spectralPlus` (v3) must remain byte-compatible for saved v3 papers (pinned hash). Its fiber bundles are known to render as clipped patches striped across the fiber; do not fix them in place.
-  - `.spectralFiber` (v4, `TextureEngineVersion.current`) is used by all built-in presets and newly created papers; it keeps the v3 recipe but draws tapered strands whose fibrils run along `fiberAngle`.
+  - `.spectralFiber` (v4, `TextureEngineVersion.current`) is used by the original 26 built-in presets and newly created papers; it keeps the v3 recipe but draws tapered strands whose fibrils run along `fiberAngle`.
+  - `.etched` (v5) is used by the 10 etched built-in presets and custom papers duplicated from them; it replaces the spectral base with periodic gradient noise and shares the v4 fiber-strand and surface-roughness postprocess.
 - Stable seeds must round-trip through JSON. Never use Swift `hashValue` for deterministic output.
 - Preserve Hermitian symmetry, inverse-FFT normalization, seamless wrapping, and backing-scale behavior in the spectral engine. The v3 and v4 fiber passes build on `spectralField` unchanged and only darken the resulting field, so they inherit these invariants.
 - Renderer caches are bounded LRUs and intentionally main-thread-only. Do not call them concurrently without redesigning synchronization.

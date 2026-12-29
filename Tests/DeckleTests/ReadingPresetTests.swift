@@ -50,6 +50,7 @@ final class ReadingPresetTests: XCTestCase {
 
     func testReadingPresetsKeepOriginalLibraryAndUniqueStableIDs() {
         XCTAssertEqual(TexturePreset.readingCollection.count, 4)
+        XCTAssertEqual(TexturePreset.all.count, 36)
         XCTAssertEqual(TexturePreset.preset(id: "chalk-bloom").engineVersion, .etched)
         XCTAssertEqual(Set(TexturePreset.all.map(\.id)).count, TexturePreset.all.count)
         XCTAssertEqual(TexturePreset.preset(id: "classic-matte").name, "Soft Wove")
@@ -65,9 +66,16 @@ final class ReadingPresetTests: XCTestCase {
             XCTAssertEqual(saved, duplicate, preset.name)
             let copy = TexturePreset(custom: saved)
             XCTAssertEqual(copy.isDark, preset.isDark, preset.name)
+            if preset.darkStrength > 0 || preset.lightStrength > 0 {
+                XCTAssertEqual(copy.grainSignature, preset.grainSignature,
+                               "\(preset.name): duplicate must keep identical grain signature for cache sharing")
+            }
             XCTAssertEqual(try pixels(copy, backingScale: 1), try pixels(preset, backingScale: 1),
                            "\(preset.name): a duplicate must look like its source until edited")
         }
+        let glacier = TexturePreset.preset(id: "glacier-film")
+        let glacierCopy = TexturePreset(custom: CustomPaper(duplicating: glacier))
+        XCTAssertEqual(try pixels(glacierCopy, backingScale: 2), try pixels(glacier, backingScale: 2))
     }
 
     func testEditingDuplicateTintDerivesAppearanceFromNewTint() {

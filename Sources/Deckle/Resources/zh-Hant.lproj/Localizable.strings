@@ -29,6 +29,7 @@
 "Back to paper" = "恢復濾鏡";
 "Balanced" = "均衡";
 "Balanced gray, fine quiet grain" = "柔和灰色，細膩低調的紋理";
+"Basalt Ink" = "玄武岩墨";
 "Binder's linen weave" = "書籍裝幀亞麻織紋";
 "Black/white" = "黑白對比度";
 "Blotch" = "斑駁";
@@ -40,6 +41,7 @@
 "Build the texture" = "調配紋理";
 "Cancel" = "取消";
 "Cat" = "貓咪";
+"Chalk Bloom" = "白堊花";
 "Check Again" = "再次檢查";
 "Check for Updates" = "檢查更新";
 "Checking…" = "正在檢查…";
@@ -124,11 +126,13 @@
 "Fine ribbed cotton sheet" = "細密簾紋棉紙";
 "Finish your Paper Mill preview to use desk setups." = "請先結束紙張工坊預覽，再使用桌面方案。";
 "Fish" = "魚兒";
+"Flax Twill" = "亞麻斜紋";
 "Focus" = "專注";
 "Foxed Amber" = "琥珀舊紙";
 "Frost Glassine" = "磨砂玻璃紙";
 "Gesso Ground" = "石膏底紙";
 "Give it a name" = "為它起個名字";
+"Glacier Film" = "冰川薄膜";
 "Good retention" = "對比度保留良好";
 "Grain" = "紋理";
 "Grain Scale" = "紋理大小";
@@ -142,6 +146,7 @@
 "Hide %@" = "隱藏 %@";
 "Hide from macOS screenshots" = "在 macOS 截圖中隱藏濾鏡";
 "Hides in listed apps" = "在清單中的應用程式裡隱藏";
+"Honey Leaf" = "蜜色葉";
 "Import Papers…" = "匯入紙張…";
 "Ink Stone" = "硯石";
 "Install Update" = "安裝更新";
@@ -171,6 +176,7 @@
 "Midnight Slate" = "午夜板岩";
 "Mix a finish. Try it on your screen. Save when it feels right." = "調配效果，在螢幕上試試，滿意後再儲存。";
 "Mood" = "心情";
+"Moss Nap" = "苔蘚絨";
 "Muted botanical green" = "低飽和植物綠";
 "My Papers" = "我的紙張";
 "Name" = "名稱";
@@ -211,8 +217,10 @@
 "Pattern Load" = "紋理顯著度";
 "Pause paper" = "暫停濾鏡";
 "Paused" = "已暫停";
+"Pearl Dust" = "珍珠粉";
 "Pet mood" = "寵物心情";
 "Pet size" = "寵物大小";
+"Petal Pulp" = "花瓣紙漿";
 "Pets" = "寵物";
 "Pets are click-through and need no extra permissions. They honor your display and app-rule settings, and rest when Reduce Motion or Low Power Mode is on." = "寵物支援點按穿透，無需額外權限。寵物會遵循顯示器和應用程式規則，並在「減少動態效果」或低耗電模式下休息。";
 "Playful" = "活潑";
@@ -253,19 +261,10 @@
 "Settings" = "設定";
 "Shared with the menu — the level this paper will actually be seen at." = "與選單中的強度同步，預覽紙張的實際顯示效果。";
 "Shows only in listed apps" = "僅在清單中的應用程式裡顯示";
+"Silk Loom" = "絲織紋";
 "Size" = "大小";
 "Sized artist's ground, matte fiber veil" = "藝術紙底，霧面纖維薄層";
 "Slate Veil" = "板岩薄紗";
-"Chalk Bloom" = "白堊花";
-"Pearl Dust" = "珍珠粉";
-"Silk Loom" = "絲織紋";
-"Honey Leaf" = "蜜色葉";
-"Flax Twill" = "亞麻斜紋";
-"Studio Duck" = "畫室帆布";
-"Petal Pulp" = "花瓣紙漿";
-"Glacier Film" = "冰川薄膜";
-"Moss Nap" = "苔蘚絨";
-"Basalt Ink" = "玄武岩墨";
 "Sleepy" = "困倦";
 "Small" = "小";
 "Smooth" = "平滑";
@@ -276,6 +275,7 @@
 "Soft blush wash" = "柔和淺粉底色";
 "Stop Preview" = "停止預覽";
 "Strong" = "較強";
+"Studio Duck" = "畫室帆布";
 "Surface Roughness" = "表面粗糙度";
 "Take a little break." = "讓濾鏡歇一會兒。";
 "Temporarily hide overlay:" = "暫時隱藏濾鏡：";

@@ -29,6 +29,7 @@
 "Back to paper" = "フィルターに戻る";
 "Balanced" = "バランスの取れた";
 "Balanced gray, fine quiet grain" = "落ち着いたグレーと控えめな細かな粒子";
+"Basalt Ink" = "玄武岩の墨";
 "Binder's linen weave" = "製本用リネンの織り目";
 "Black/white" = "白黒コントラスト";
 "Blotch" = "色むら";
@@ -40,6 +41,7 @@
 "Build the texture" = "質感を調整";
 "Cancel" = "キャンセル";
 "Cat" = "猫";
+"Chalk Bloom" = "白亜の花";
 "Check Again" = "再確認";
 "Check for Updates" = "アップデートを確認";
 "Checking…" = "確認中…";
@@ -124,11 +126,13 @@
 "Fine ribbed cotton sheet" = "細かな簀の目のコットン紙";
 "Finish your Paper Mill preview to use desk setups." = "プレビューを終了するとデスク設定を使えます。";
 "Fish" = "魚";
+"Flax Twill" = "亜麻の綾織り";
 "Focus" = "集中";
 "Foxed Amber" = "古紙の琥珀色";
 "Frost Glassine" = "フロストグラシン";
 "Gesso Ground" = "ジェッソ下地";
 "Give it a name" = "名前を付けてください";
+"Glacier Film" = "氷河の薄膜";
 "Good retention" = "コントラスト保持：良好";
 "Grain" = "質感";
 "Grain Scale" = "粒子の大きさ";
@@ -142,6 +146,7 @@
 "Hide %@" = "%@ を隠す";
 "Hide from macOS screenshots" = "macOS のスクリーンショットから隠す";
 "Hides in listed apps" = "一覧のアプリでは表示しません";
+"Honey Leaf" = "蜂蜜の葉";
 "Import Papers…" = "紙を読み込む…";
 "Ink Stone" = "硯";
 "Install Update" = "アップデートをインストール";
@@ -171,6 +176,7 @@
 "Midnight Slate" = "ミッドナイトスレート";
 "Mix a finish. Try it on your screen. Save when it feels right." = "質感を調整して画面で試し、気に入ったら保存。";
 "Mood" = "気分";
+"Moss Nap" = "苔の起毛";
 "Muted botanical green" = "落ち着いたボタニカルグリーン";
 "My Papers" = "自分の紙";
 "Name" = "名前";
@@ -211,8 +217,10 @@
 "Pattern Load" = "模様の強さ";
 "Pause paper" = "フィルターを一時停止";
 "Paused" = "一時停止中";
+"Pearl Dust" = "真珠の粉";
 "Pet mood" = "ペットの気分";
 "Pet size" = "ペットのサイズ";
+"Petal Pulp" = "花びらの繊維";
 "Pets" = "ペット";
 "Pets are click-through and need no extra permissions. They honor your display and app-rule settings, and rest when Reduce Motion or Low Power Mode is on." = "ペットの上から背後のウィンドウを操作できます。追加の権限は不要です。ディスプレイとアプリのルールに従い、「視差効果を減らす」または低電力モードが有効なときは休みます。";
 "Playful" = "遊び心たっぷり";
@@ -253,19 +261,10 @@
 "Settings" = "設定";
 "Shared with the menu — the level this paper will actually be seen at." = "メニューと共通の設定です。実際の表示の強さを確認できます。";
 "Shows only in listed apps" = "リストされたアプリでのみ表示されます";
+"Silk Loom" = "絹織り";
 "Size" = "サイズ";
 "Sized artist's ground, matte fiber veil" = "画材の下地のようなマットな繊維層";
 "Slate Veil" = "スレートベール";
-"Chalk Bloom" = "白亜の花";
-"Pearl Dust" = "真珠の粉";
-"Silk Loom" = "絹織り";
-"Honey Leaf" = "蜂蜜の葉";
-"Flax Twill" = "亜麻の綾織り";
-"Studio Duck" = "アトリエ帆布";
-"Petal Pulp" = "花びらの繊維";
-"Glacier Film" = "氷河の薄膜";
-"Moss Nap" = "苔の起毛";
-"Basalt Ink" = "玄武岩の墨";
 "Sleepy" = "眠い";
 "Small" = "小さい";
 "Smooth" = "なめらか";
@@ -276,6 +275,7 @@
 "Soft blush wash" = "やわらかな淡いピンクの色合い";
 "Stop Preview" = "プレビューを停止";
 "Strong" = "強い";
+"Studio Duck" = "アトリエ帆布";
 "Surface Roughness" = "表面粗さ";
 "Take a little break." = "少し休憩してください。";
 "Temporarily hide overlay:" = "フィルターを一時的に隠す：";
