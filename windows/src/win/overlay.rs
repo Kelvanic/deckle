@@ -214,8 +214,10 @@ impl Overlays {
                     // WDA_EXCLUDEFROMCAPTURE is set; clear affinity and retry.
                     let _ = apply_capture_affinity(overlay.hwnd, false);
                     overlay.hide_from_capture = false;
-                    capture_failed = true;
                     painted = paint(overlay.hwnd, monitor.bounds, tile, alpha);
+                    if painted {
+                        capture_failed = true;
+                    }
                 }
                 if !painted {
                     continue;
@@ -229,19 +231,17 @@ impl Overlays {
                     // WDA_EXCLUDEFROMCAPTURE is set; clear affinity and retry.
                     let _ = apply_capture_affinity(overlay.hwnd, false);
                     overlay.hide_from_capture = false;
-                    capture_failed = true;
                     updated = set_alpha(overlay.hwnd, alpha);
+                    if updated {
+                        capture_failed = true;
+                    }
                 }
                 if updated {
                     overlay.alpha = alpha;
+                } else {
+                    continue;
                 }
             }
-
-            if !overlay.shown {
-                unsafe { ShowWindow(overlay.hwnd, SW_SHOWNOACTIVATE) };
-                overlay.shown = true;
-            }
-            raise(overlay.hwnd);
 
             let want_hide = hide_from_capture && !capture_failed;
             if overlay.hide_from_capture != want_hide {
@@ -255,6 +255,12 @@ impl Overlays {
                     capture_failed = true;
                 }
             }
+
+            if !overlay.shown {
+                unsafe { ShowWindow(overlay.hwnd, SW_SHOWNOACTIVATE) };
+                overlay.shown = true;
+            }
+            raise(overlay.hwnd);
         }
 
         if capture_failed {
