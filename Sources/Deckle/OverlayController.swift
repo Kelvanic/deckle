@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import IOKit.ps
 
 /// Owns one OverlayWindow per display and keeps them in sync with AppState
 /// and with display configuration changes (plug/unplug, resolution change).
@@ -10,6 +11,8 @@ final class OverlayController {
     private var windows: [CGDirectDisplayID: OverlayWindow] = [:]
     private var cancellables: Set<AnyCancellable> = []
     private var frontmostBundleID: String?
+    private var powerSourceRunLoopSource: CFRunLoopSource?
+    private var appearanceObservation: NSKeyValueObservation?
 
     private init() {}
 
@@ -44,10 +47,35 @@ final class OverlayController {
             Task { @MainActor [weak self] in self?.refresh() }
         }
 
+        // Event-driven Low Power Mode and battery state: zero polling.
+        AppState.shared.isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        AppState.shared.isOnBattery = Self.detectBatteryPower()
+        NotificationCenter.default.addObserver(
+            forName: Notification.Name.NSProcessInfoPowerStateDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            Task { @MainActor [weak self] in
+                AppState.shared.isLowPowerMode = lowPower
+                self?.refresh()
+            }
+        }
+        if powerSourceRunLoopSource == nil,
+           let source = IOPSNotificationCreateRunLoopSource({ _ in
+               Task { @MainActor in
+                   OverlayController.shared.handlePowerSourceChange()
+               }
+           }, nil)?.takeRetainedValue() {
+            powerSourceRunLoopSource = source
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        }
+
         // Event-driven per-app rules: no polling, we only hear about
         // activations. The listener is always on (cheap) so switching the
         // rule mode takes effect without restructuring observers.
         frontmostBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        AppState.shared.updateFrontmostApp(frontmostBundleID)
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
             object: nil,
@@ -57,11 +85,52 @@ final class OverlayController {
             let bundleID = app?.bundleIdentifier
             Task { @MainActor [weak self] in
                 self?.frontmostBundleID = bundleID
+                AppState.shared.updateFrontmostApp(bundleID)
                 self?.refresh()
             }
         }
 
+        // Apply current appearance synchronously before the initial refresh so
+        // launch never synthesizes or flashes a stale theme's tile first; KVO
+        // handles subsequent live Light/Dark switches with zero polling.
+        _ = AppState.shared.handleSystemAppearance(Self.currentSystemAppearance())
+        appearanceObservation = NSApplication.shared.observe(
+            \.effectiveAppearance,
+            options: [.new]
+        ) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                if AppState.shared.handleSystemAppearance(Self.currentSystemAppearance()) {
+                    self?.refresh()
+                }
+            }
+        }
+
         refresh()
+    }
+
+    private static func currentSystemAppearance() -> AppState.SystemAppearance {
+        NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? .dark
+            : .light
+    }
+
+    private func handlePowerSourceChange() {
+        let onBattery = Self.detectBatteryPower()
+        guard onBattery != AppState.shared.isOnBattery else { return }
+        AppState.shared.isOnBattery = onBattery
+        refresh()
+    }
+
+    private static func detectBatteryPower() -> Bool {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else {
+            return false
+        }
+        return withExtendedLifetime(info) {
+            guard let rawType = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() else {
+                return false
+            }
+            return (rawType as String) == kIOPSBatteryPowerValue
+        }
     }
 
     func refresh() {
@@ -102,15 +171,16 @@ final class OverlayController {
                 // Only visible overlays render: browsing papers or dragging
                 // grain controls while paused costs no tile synthesis. The
                 // texture is applied before a hidden window is shown.
-                window.apply(texture: state.effectiveTexture, adjustments: state.grainAdjustments)
+                window.apply(texture: state.effectiveTexture, adjustments: state.effectiveGrainAdjustments)
+                let targetIntensity = CGFloat(state.effectiveIntensity)
                 if window.isVisible {
                     // Already showing (e.g. slider drag): track directly,
                     // animating every tick would lag behind the slider.
-                    window.setIntensity(CGFloat(state.intensity))
+                    window.setIntensity(targetIntensity)
                 } else {
                     window.alphaValue = 0
                     window.orderFrontRegardless()
-                    window.fade(to: CGFloat(state.intensity))
+                    window.fade(to: targetIntensity)
                 }
             } else if window.isVisible {
                 window.fade(to: 0, completion: { [weak window] in

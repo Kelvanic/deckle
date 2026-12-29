@@ -18,14 +18,17 @@
 "A new version is ready to install." = "Новая версия готова к установке.";
 "A softer\nside of screen." = "Экран\nмягче.";
 "Active Displays" = "Активные экраны";
+"Add App Setup…" = "Добавить профиль приложения…";
 "Add App…" = "Добавить приложение…";
 "Age-warmed amber grain" = "Состаренная янтарная фактура";
 "All" = "Все";
 "App Rules" = "Правила";
+"App setups" = "Профили приложений";
 "Appearance & contrast" = "Внешний вид и контраст";
 "Apply %@: paper, intensity, grain and matte" = "Применить %@: бумага, сила фильтра, зернистость и матовый эффект";
 "Artist Canvas" = "Холст художника";
 "At home on your Mac." = "Deckle по вашему вкусу.";
+"Automatically switch desk setup when a chosen app is active." = "Автоматически переключает профиль стола, когда активно выбранное приложение.";
 "Back to paper" = "Вернуть фильтр";
 "Balanced" = "Сбалансированный";
 "Balanced gray, fine quiet grain" = "Спокойный серый с мелкой ненавязчивой фактурой";
@@ -45,6 +48,7 @@
 "Checking…" = "Проверка…";
 "Choose .decklepaper.json files" = "Выберите файлы .decklepaper.json";
 "Choose apps for the rule list" = "Выберите приложения для списка правил";
+"Choose apps to pair with a desk setup" = "Выберите приложения для привязки к профилю";
 "Choose which screens get the paper treatment." = "Выберите экраны для бумажного фильтра.";
 "Classic warm laid stock" = "Классическая бумага верже тёплого оттенка";
 "Clear" = "Очистить";
@@ -78,6 +82,7 @@
 "Custom paper" = "Своя бумага";
 "DESKTOP PETS" = "ПИТОМЦЫ НА РАБОЧЕМ СТОЛЕ";
 "Dark" = "Тёмная";
+"Dark appearance" = "Тёмная тема";
 "Dark paper" = "Тёмная бумага";
 "Deckle %@ is available" = "Доступна версия Deckle %@";
 "Deckle, paper off" = "Deckle, бумага выключена";
@@ -158,6 +163,7 @@
 "Let your paper follow the way you work." = "Настройте фильтр для нужных приложений.";
 "Library" = "Библиотека";
 "Light" = "Светлая";
+"Light appearance" = "Светлая тема";
 "Light, dark, textured, or entirely your own." = "Светлая, тёмная, с фактурой или по вашему вкусу.";
 "Linen Veil" = "Льняная вуаль";
 "Live on screen — this window is under the overlay too." = "Предпросмотр активен: фильтр покрывает и это окно.";
@@ -189,6 +195,7 @@
 "No papers matching “%@”" = "Нет бумаги по запросу «%@»";
 "Nordic Sky" = "Северное небо";
 "Normal" = "Обычная";
+"Off" = "Выкл.";
 "On your desk" = "На рабочем столе";
 "Only…" = "Только…";
 "Open release page" = "Открыть страницу релиза";
@@ -209,8 +216,12 @@
 "Paper missing" = "Бумага отсутствует";
 "Parchment Grain" = "Фактура пергамента";
 "Pattern Load" = "Плотность узора";
+"Pause in Low Power Mode" = "Пауза в режиме энергосбережения";
+"Pause on battery power" = "Пауза при работе от аккумулятора";
 "Pause paper" = "Приостановить фильтр";
 "Paused" = "Приостановлено";
+"Paused in Low Power Mode" = "На паузе (энергосбережение)";
+"Paused on battery" = "На паузе (аккумулятор)";
 "Pet mood" = "Настроение питомца";
 "Pet size" = "Размер питомца";
 "Pets" = "Питомцы";
@@ -287,6 +298,7 @@
 "Update download looked wrong; not installing" = "Некорректный файл обновления. Установка отменена.";
 "Update failed — %@" = "Ошибка обновления — %@";
 "Update issue" = "Проблема с обновлением";
+"Using %@ for %@" = "%@ для %@";
 "Veil Alpha" = "Непрозрачность слоя";
 "Waiting" = "Ожидание";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "Гуляет внизу экрана, сидит, умывается, оглядывается, дремлет, прыгает и гоняется за хвостом.";

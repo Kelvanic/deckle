@@ -18,14 +18,17 @@
 "A new version is ready to install." = "Una nueva versión está lista para instalar.";
 "A softer\nside of screen." = "Una pantalla\nmás suave.";
 "Active Displays" = "Pantallas activas";
+"Add App Setup…" = "Añadir ajuste de app…";
 "Add App…" = "Agregar aplicación…";
 "Age-warmed amber grain" = "Textura ámbar envejecida";
 "All" = "Todos";
 "App Rules" = "Reglas de apps";
+"App setups" = "Ajustes por app";
 "Appearance & contrast" = "Apariencia y contraste";
 "Apply %@: paper, intensity, grain and matte" = "Aplicar %@: papel, intensidad, grano y acabado mate";
 "Artist Canvas" = "Lienzo de artista";
 "At home on your Mac." = "Deckle a tu gusto.";
+"Automatically switch desk setup when a chosen app is active." = "Cambia automáticamente la configuración del escritorio cuando una app seleccionada está activa.";
 "Back to paper" = "Volver al filtro";
 "Balanced" = "Equilibrado";
 "Balanced gray, fine quiet grain" = "Gris equilibrado con grano fino y discreto";
@@ -45,6 +48,7 @@
 "Checking…" = "Buscando…";
 "Choose .decklepaper.json files" = "Selecciona archivos .decklepaper.json";
 "Choose apps for the rule list" = "Selecciona las apps para la lista de reglas";
+"Choose apps to pair with a desk setup" = "Elige apps para vincular con una configuración";
 "Choose which screens get the paper treatment." = "Elige las pantallas donde aplicar el filtro.";
 "Classic warm laid stock" = "Papel verjurado clásico de tonos cálidos";
 "Clear" = "Borrar";
@@ -78,6 +82,7 @@
 "Custom paper" = "Papel personalizado";
 "DESKTOP PETS" = "MASCOTAS DE ESCRITORIO";
 "Dark" = "Oscuro";
+"Dark appearance" = "Aspecto oscuro";
 "Dark paper" = "Papel oscuro";
 "Deckle %@ is available" = "Deckle %@ está disponible";
 "Deckle, paper off" = "Deckle, papel desactivado";
@@ -158,6 +163,7 @@
 "Let your paper follow the way you work." = "Adapta el filtro a las apps que usas.";
 "Library" = "Biblioteca";
 "Light" = "Claro";
+"Light appearance" = "Aspecto claro";
 "Light, dark, textured, or entirely your own." = "Claro, oscuro, con textura o a tu gusto.";
 "Linen Veil" = "Velo de lino";
 "Live on screen — this window is under the overlay too." = "Vista previa activa: el filtro también cubre esta ventana.";
@@ -189,6 +195,7 @@
 "No papers matching “%@”" = "No hay papeles que coincidan con «%@»";
 "Nordic Sky" = "Cielo nórdico";
 "Normal" = "Normal";
+"Off" = "Desactivado";
 "On your desk" = "En tu escritorio";
 "Only…" = "Solo…";
 "Open release page" = "Abrir página de lanzamiento";
@@ -209,8 +216,12 @@
 "Paper missing" = "Falta el papel";
 "Parchment Grain" = "Textura de pergamino";
 "Pattern Load" = "Densidad del patrón";
+"Pause in Low Power Mode" = "Pausar en modo de bajo consumo";
+"Pause on battery power" = "Pausar al usar batería";
 "Pause paper" = "Pausar filtro";
 "Paused" = "En pausa";
+"Paused in Low Power Mode" = "En pausa por bajo consumo";
+"Paused on battery" = "En pausa con batería";
 "Pet mood" = "Ánimo de la mascota";
 "Pet size" = "Tamaño de la mascota";
 "Pets" = "Mascotas";
@@ -287,6 +298,7 @@
 "Update download looked wrong; not installing" = "El archivo de actualización no es válido. Instalación cancelada.";
 "Update failed — %@" = "Error al actualizar — %@";
 "Update issue" = "Problema de actualización";
+"Using %@ for %@" = "Usando %@ para %@";
 "Veil Alpha" = "Opacidad del velo";
 "Waiting" = "En espera";
 "Wanders the bottom of the screen: sits, grooms, looks around, naps, pounces, and chases its tail." = "Pasea por la parte inferior de la pantalla, se sienta, se acicala, observa, dormita, salta y persigue su cola.";

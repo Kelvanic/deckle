@@ -311,7 +311,7 @@ struct PresetCollectionView: View {
                             let custom = state.customPapers.first { $0.id == preset.id }
                             ModernPresetCard(
                                 preset: preset,
-                                isSelected: preset.id == state.textureID,
+                                isSelected: preset.id == state.displayedTexture.id,
                                 isCustom: custom != nil,
                                 customPaper: custom,
                                 onOpenMill: onOpenMill
