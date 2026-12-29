@@ -28,14 +28,16 @@ enum URLCommands {
         switch url.host?.lowercased() {
         case "on":
             state.cancelSnooze()
+            state.resumeFromPowerPause()
             state.isEnabled = true
         case "off":
             state.isEnabled = false
         case "toggle":
-            if state.shouldShowOverlay {
+            if state.shouldShowOverlay && !state.isPowerPaused {
                 state.isEnabled = false
             } else {
                 state.cancelSnooze()
+                state.resumeFromPowerPause()
                 state.isEnabled = true
             }
         case "snooze":
@@ -43,6 +45,7 @@ enum URLCommands {
             state.snooze(minutes: min(max(minutes, 1), 24 * 60))
         case "resume":
             state.cancelSnooze()
+            state.resumeFromPowerPause()
         case "texture":
             // Normalize so "ink-stone", "Ink Stone", and "inkstone" all match.
             // Digits are kept so "Paper 1" and "Paper 2" stay distinct.

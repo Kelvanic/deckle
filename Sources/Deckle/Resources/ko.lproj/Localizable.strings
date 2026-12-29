@@ -209,8 +209,12 @@
 "Paper missing" = "종이를 찾을 수 없음";
 "Parchment Grain" = "양피지 질감";
 "Pattern Load" = "무늬 강도";
+"Pause in Low Power Mode" = "저전력 모드에서 일시중지";
+"Pause on battery power" = "배터리 사용 시 일시중지";
 "Pause paper" = "필터 일시 중지";
 "Paused" = "일시중지됨";
+"Paused in Low Power Mode" = "저전력 모드로 일시중지됨";
+"Paused on battery" = "배터리 사용으로 일시중지됨";
 "Pet mood" = "반려동물 기분";
 "Pet size" = "반려동물 크기";
 "Pets" = "반려동물";

@@ -209,8 +209,12 @@
 "Paper missing" = "紙が見つかりません";
 "Parchment Grain" = "羊皮紙の質感";
 "Pattern Load" = "模様の強さ";
+"Pause in Low Power Mode" = "低電力モード中は一時停止";
+"Pause on battery power" = "バッテリー駆動中は一時停止";
 "Pause paper" = "フィルターを一時停止";
 "Paused" = "一時停止中";
+"Paused in Low Power Mode" = "低電力モードで一時停止中";
+"Paused on battery" = "バッテリー駆動で一時停止中";
 "Pet mood" = "ペットの気分";
 "Pet size" = "ペットのサイズ";
 "Pets" = "ペット";

@@ -9,6 +9,11 @@ struct HeroCardView: View {
         if state.isComparingOriginal { return L("Comparing · bare screen") }
         if state.previewPaper != nil { return L("Paper Mill draft on screen") }
         if state.isSnoozed { return L("Snoozed") }
+        if state.isPowerPaused {
+            return state.powerPauseReason == .lowPowerMode
+                ? L("Paused in Low Power Mode")
+                : L("Paused on battery")
+        }
         return state.isEnabled ? L("Enabled · follows your app rules") : L("Paused")
     }
 
@@ -63,7 +68,7 @@ struct HeroCardView: View {
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.primary.opacity(0.07)))
 
             HStack(spacing: 6) {
-                Circle().fill(state.shouldShowOverlay && !state.isComparingOriginal ? StudioStyle.rust : .secondary)
+                Circle().fill(state.isEffectivelyActive ? StudioStyle.rust : .secondary)
                     .frame(width: 5, height: 5)
                     .accessibilityHidden(true)
                 Text(status).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -93,13 +98,19 @@ struct HeroCardView: View {
                 .accessibilityValue(LF("%@ percent", String(Int((state.matteStrength * 100).rounded()))))
 
             HStack(spacing: 8) {
+                let showingPaper = state.shouldShowOverlay && !state.isPowerPaused
                 Button {
                     state.isComparingOriginal = false
-                    if state.shouldShowOverlay { state.isEnabled = false }
-                    else { state.cancelSnooze(); state.isEnabled = true }
+                    if showingPaper {
+                        state.isEnabled = false
+                    } else {
+                        state.cancelSnooze()
+                        state.resumeFromPowerPause()
+                        state.isEnabled = true
+                    }
                 } label: {
-                    Label(state.shouldShowOverlay ? L("Pause paper") : L("Enable paper"),
-                          systemImage: state.shouldShowOverlay ? "pause" : "play")
+                    Label(showingPaper ? L("Pause paper") : L("Enable paper"),
+                          systemImage: showingPaper ? "pause" : "play")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(StudioActionStyle(prominent: true))
@@ -112,7 +123,7 @@ struct HeroCardView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(StudioActionStyle(prominent: false))
-                .disabled(!state.shouldShowOverlay && state.previewPaper == nil && !state.isComparingOriginal)
+                .disabled(!state.isEffectivelyActive && state.previewPaper == nil && !state.isComparingOriginal)
                 .help(L("Temporarily hide the paper. Closing the menu restores it."))
             }
             .controlSize(.small)

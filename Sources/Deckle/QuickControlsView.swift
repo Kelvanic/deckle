@@ -196,6 +196,7 @@ struct QuickControlsView: View {
 
                     Button(L("Resume Now")) {
                         state.cancelSnooze()
+                        state.resumeFromPowerPause()
                         state.isEnabled = true
                     }
                     .controlSize(.small)
@@ -390,6 +391,14 @@ struct QuickControlsView: View {
                 .toggleStyle(.checkbox)
                 .font(.system(size: 12))
                 .help(L("Screenshots and recordings made with macOS leave the texture out. Some screen-sharing and recording apps can still capture it."))
+
+            Toggle(L("Pause in Low Power Mode"), isOn: $state.pauseInLowPowerMode)
+                .toggleStyle(.checkbox)
+                .font(.system(size: 12))
+
+            Toggle(L("Pause on battery power"), isOn: $state.pauseOnBattery)
+                .toggleStyle(.checkbox)
+                .font(.system(size: 12))
 
             Toggle(L("Launch automatically at login"), isOn: launchAtLoginBinding)
                 .toggleStyle(.checkbox)
