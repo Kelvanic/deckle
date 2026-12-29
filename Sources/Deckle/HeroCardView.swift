@@ -9,10 +9,35 @@ struct HeroCardView: View {
         if state.isComparingOriginal { return L("Comparing · bare screen") }
         if state.previewPaper != nil { return L("Paper Mill draft on screen") }
         if state.isSnoozed { return L("Snoozed") }
+        if state.isPowerPaused {
+            return state.powerPauseReason == .lowPowerMode
+                ? L("Paused in Low Power Mode")
+                : L("Paused on battery")
+        }
+        if state.isEnabled, let appSetup = state.activeAppSetup, let binding = state.activeAppBinding {
+            return LF("Using %@ for %@", appSetup.displayName, binding.appName)
+        }
         return state.isEnabled ? L("Enabled · follows your app rules") : L("Paused")
     }
 
+    private var intensityBinding: Binding<Double> {
+        Binding(
+            get: { state.effectiveIntensity },
+            set: { state.adjustDisplayedSettings(intensity: $0) }
+        )
+    }
+
+    private var matteBinding: Binding<Double> {
+        Binding(
+            get: { state.effectiveGrainAdjustments.matte },
+            set: { state.adjustDisplayedSettings(matteStrength: $0) }
+        )
+    }
+
     var body: some View {
+        let displayedPaper = state.displayedTexture
+        let displayedIntensity = state.effectiveIntensity
+        let displayedMatte = state.effectiveGrainAdjustments.matte
         VStack(alignment: .leading, spacing: 10) {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
@@ -36,21 +61,21 @@ struct HeroCardView: View {
                 .frame(height: 158)
                 .background(StudioStyle.sky)
                 HStack(spacing: 11) {
-                    PaperSample(preset: state.texture, size: CGSize(width: 44, height: 44))
+                    PaperSample(preset: displayedPaper, size: CGSize(width: 44, height: 44))
                         .equatable()
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(state.texture.displayName)
+                        Text(displayedPaper.displayName)
                             .font(.system(size: 14, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(state.texture.displaySubtitle)
+                        Text(displayedPaper.displaySubtitle)
                             .font(.system(size: 10))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
-                    Text(state.texture.isQuietReading ? L("22%\nSAMPLE") : L("PAPER\nSAMPLE"))
+                    Text(displayedPaper.isQuietReading ? L("22%\nSAMPLE") : L("PAPER\nSAMPLE"))
                         .font(.system(size: 8, weight: .medium, design: .monospaced))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.trailing)
@@ -63,7 +88,7 @@ struct HeroCardView: View {
             .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.primary.opacity(0.07)))
 
             HStack(spacing: 6) {
-                Circle().fill(state.shouldShowOverlay && !state.isComparingOriginal ? StudioStyle.rust : .secondary)
+                Circle().fill(state.isEffectivelyActive ? StudioStyle.rust : .secondary)
                     .frame(width: 5, height: 5)
                     .accessibilityHidden(true)
                 Text(status).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -72,34 +97,40 @@ struct HeroCardView: View {
             HStack {
                 Text(L("Paper intensity")).font(.system(size: 12, weight: .medium))
                 Spacer()
-                Text("\(Int(state.intensity * 100))%")
+                Text("\(Int(displayedIntensity * 100))%")
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(.secondary)
             }
-            Slider(value: $state.intensity, in: 0.05...0.45)
+            Slider(value: intensityBinding, in: 0.05...0.45)
                 .accessibilityLabel(L("Paper intensity"))
-                .accessibilityValue(LF("%@ percent", String(Int(state.intensity * 100))))
+                .accessibilityValue(LF("%@ percent", String(Int(displayedIntensity * 100))))
 
             HStack {
                 Text(L("Matte finish")).font(.system(size: 12, weight: .medium))
                 Spacer()
-                Text("\(Int((state.matteStrength * 100).rounded()))%")
+                Text("\(Int((displayedMatte * 100).rounded()))%")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.secondary)
             }
-            Slider(value: $state.matteStrength, in: 0...1)
+            Slider(value: matteBinding, in: 0...1)
                 .tint(StudioStyle.rust)
                 .accessibilityLabel(L("Matte finish"))
-                .accessibilityValue(LF("%@ percent", String(Int((state.matteStrength * 100).rounded()))))
+                .accessibilityValue(LF("%@ percent", String(Int((displayedMatte * 100).rounded()))))
 
             HStack(spacing: 8) {
+                let showingPaper = state.shouldShowOverlay && !state.isPowerPaused
                 Button {
                     state.isComparingOriginal = false
-                    if state.shouldShowOverlay { state.isEnabled = false }
-                    else { state.cancelSnooze(); state.isEnabled = true }
+                    if showingPaper {
+                        state.isEnabled = false
+                    } else {
+                        state.cancelSnooze()
+                        state.resumeFromPowerPause()
+                        state.isEnabled = true
+                    }
                 } label: {
-                    Label(state.shouldShowOverlay ? L("Pause paper") : L("Enable paper"),
-                          systemImage: state.shouldShowOverlay ? "pause" : "play")
+                    Label(showingPaper ? L("Pause paper") : L("Enable paper"),
+                          systemImage: showingPaper ? "pause" : "play")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(StudioActionStyle(prominent: true))
@@ -112,7 +143,7 @@ struct HeroCardView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(StudioActionStyle(prominent: false))
-                .disabled(!state.shouldShowOverlay && state.previewPaper == nil && !state.isComparingOriginal)
+                .disabled(!state.isEffectivelyActive && state.previewPaper == nil && !state.isComparingOriginal)
                 .help(L("Temporarily hide the paper. Closing the menu restores it."))
             }
             .controlSize(.small)

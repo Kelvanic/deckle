@@ -56,10 +56,20 @@ struct DeskSetup: Codable, Equatable, Identifiable {
     }
 
     static let starters: [DeskSetup] = [
-        DeskSetup(name: "Read", textureID: "book-cream", intensity: 0.22, grainScale: 1, grainStrength: 1, nameLocalizationKey: "Read"),
-        DeskSetup(name: "Write", textureID: "clear-veil", intensity: 0.18, grainScale: 1, grainStrength: 1, nameLocalizationKey: "Write"),
-        DeskSetup(name: "Unwind", textureID: "evening-shade", intensity: 0.22, grainScale: 1, grainStrength: 1, nameLocalizationKey: "Unwind")
+        DeskSetup(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1)),
+                  name: "Read", textureID: "book-cream", intensity: 0.22, grainScale: 1, grainStrength: 1, nameLocalizationKey: "Read"),
+        DeskSetup(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 2)),
+                  name: "Write", textureID: "clear-veil", intensity: 0.18, grainScale: 1, grainStrength: 1, nameLocalizationKey: "Write"),
+        DeskSetup(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 3)),
+                  name: "Unwind", textureID: "evening-shade", intensity: 0.22, grainScale: 1, grainStrength: 1, nameLocalizationKey: "Unwind")
     ]
+
+    /// Whether both setups produce the same paper and finish, whatever their names.
+    func hasSameSettings(as other: DeskSetup) -> Bool {
+        textureID == other.textureID && abs(intensity - other.intensity) < 0.00001
+            && grainScale == other.grainScale && abs(grainStrength - other.grainStrength) < 0.00001
+            && abs(matteStrength - other.matteStrength) < 0.00001
+    }
 
     var hasValidSettings: Bool {
         intensity.isFinite && (0.05...0.45).contains(intensity)

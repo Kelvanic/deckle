@@ -59,10 +59,11 @@ Not a calibrated blue-light filter — a *matte texture* overlay. Choose a smoot
 - **Intensity and grain controls** — intensity from 5–45% (default 22%), grain size Fine, Normal, Coarse, or Grainy (0.5×, 1×, 2×, 4×), grain visibility from 25–200%, and a matte finish from 0–100%.
 - **Global hotkey** — ⌥⌘P toggles the paper from any app. If macOS refuses the registration, the menu footer says the shortcut is unavailable.
 - **In-app updates** — Deckle checks GitHub Releases about 5 seconds after launch and then roughly daily. When a newer version exists, the menu offers **Update**; with **Install updates automatically** turned on (off by default) it installs without asking. In-place installation requires Deckle to run from a writable folder such as `/Applications` or `~/Applications`, and the download must carry Deckle's Developer ID signature. Otherwise Deckle explains the blocker and offers the release page.
-- **Per-app rules** — show the paper everywhere, hide it while chosen apps are frontmost ("Except…"), or show it only while they are frontmost ("Only…"). Deckle's own windows always count as allowed.
+- **Per-app rules & setups** — show the paper everywhere, hide it while chosen apps are frontmost ("Except…"), or show it only while they are frontmost ("Only…"). Under **App setups**, bind individual apps to a saved Desk Setup; the setup applies as a temporary overlay override while that app is active and restores your saved settings when you leave. While an app setup is active, the menu's intensity, grain, and matte controls adjust it temporarily: the change lasts until you leave the app and never alters your saved settings or the setup (use **Save current…** to keep it). Choosing another paper or desk setup is saved and suspends the override until you switch to another app and return. Deckle's own windows always count as allowed and do not count as leaving an app.
 - **Automation** — `deckle://` URL commands work from Shortcuts, Raycast, Alfred, cron, or Terminal
 - **Capture privacy** — optionally hide the texture from macOS screenshots and recordings while it stays visible to you. macOS provides no guaranteed opt-out, so some screen-sharing and recording apps may still capture it
 - **Snooze** for 15 min, 30 min, 1 hour, or 2 hours, then resume automatically. Quitting Deckle ends a snooze.
+- **Power awareness** — optionally pause the paper automatically while macOS Low Power Mode is active or when running on battery power (Controls → Settings). Event-driven with zero polling; clicking **Enable paper** or pressing `⌥⌘P` temporarily resumes until the power state changes.
 - **Multi-monitor support** — one overlay per display; include or exclude each display under Controls → Displays
 - **Launch at login** — available in the bundled app
 - **Click-through and static** — each display repeats one small texture tile through a Core Animation pattern layer, so Deckle never draws a display-sized bitmap. The texture caches remain bounded, and nothing is redrawn per frame. A paused overlay does no rendering at all. A pet is one small window: a retained layer tree posed by one coalesced timer, stopped entirely while pets are off, hidden, or the display sleeps.
@@ -192,7 +193,6 @@ screen geometry, and live overlay behavior in the bundled app.
 
 ## Roadmap
 
-- [Battery auto-disable & Low Power Mode awareness](https://github.com/Kelvanic/deckle/issues/17)
 - [Built-in sunrise/sunset scheduling](https://github.com/Kelvanic/deckle/issues/19) (today: use a Shortcuts automation or cron with `deckle://on`)
 - [Custom snooze durations](https://github.com/Kelvanic/deckle/issues/18)
 
