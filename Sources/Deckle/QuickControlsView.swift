@@ -367,7 +367,9 @@ struct QuickControlsView: View {
                                     Spacer(minLength: 4)
                                     Picker("", selection: appSetupBinding(for: binding)) {
                                         ForEach(state.deskSetups) { setup in
-                                            Text(setup.displayName).tag(setup.id)
+                                            Text(setup.displayName)
+                                                .tag(setup.id)
+                                                .disabled(!state.paperExists(id: setup.textureID))
                                         }
                                     }
                                     .labelsHidden()
@@ -397,7 +399,7 @@ struct QuickControlsView: View {
 
                 Button(L("Add App Setup…")) { addAppDeskBinding() }
                     .controlSize(.small)
-                    .disabled(state.deskSetups.isEmpty)
+                    .disabled(!state.deskSetups.contains { state.paperExists(id: $0.textureID) })
             }
         }
         .disabled(!state.isEnabled)
@@ -413,7 +415,7 @@ struct QuickControlsView: View {
     }
 
     private func addAppDeskBinding() {
-        guard let defaultSetup = state.deskSetups.first else { return }
+        guard let defaultSetup = state.deskSetups.first(where: { state.paperExists(id: $0.textureID) }) else { return }
         let panel = NSOpenPanel()
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowedContentTypes = [.applicationBundle]

@@ -266,6 +266,83 @@ final class AppDeskBindingsTests: XCTestCase {
         XCTAssertEqual(state.intensity, 0.32, accuracy: 0.00001)
     }
 
+    @MainActor
+    func testStarterSetupIDsAreDeterministicAcrossFreshDefaults() throws {
+        let suite = "DeckleAppDeskStarterUUIDTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        XCTAssertEqual(
+            DeskSetup.starters.map { $0.id.uuidString.lowercased() },
+            [
+                "00000000-0000-4000-8000-000000000001",
+                "00000000-0000-4000-8000-000000000002",
+                "00000000-0000-4000-8000-000000000003",
+            ]
+        )
+
+        // Simulate a fresh install where `deskSetups` was never persisted to UserDefaults.
+        let readID = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000001"))
+        let encoded = try JSONEncoder().encode([
+            AppState.AppDeskBinding(bundleID: "md.obsidian", appName: "Obsidian", setupID: readID),
+        ])
+        defaults.set(encoded, forKey: "appDeskBindings")
+        XCTAssertNil(defaults.data(forKey: "deskSetups"))
+
+        let reloaded = AppState(defaults: defaults)
+        XCTAssertEqual(reloaded.appDeskBindings.count, 1)
+        XCTAssertEqual(reloaded.appDeskBindings.first?.setupID, readID)
+    }
+
+    @MainActor
+    func testPausedSnoozedAndPowerPausedShowAndEditSavedSettingsInBoundApp() throws {
+        let suite = "DeckleAppDeskInactiveStateTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let deckleID = "app.deckle.Deckle"
+        let state = AppState(defaults: defaults)
+        state.textureID = "evening-shade"
+        state.intensity = 0.31
+        let write = DeskSetup(name: "Write", textureID: "clear-veil", intensity: 0.18,
+                              grainScale: 1.0, grainStrength: 1.0, matteStrength: 0.10)
+        state.deskSetups = [write]
+        state.setAppDeskBinding(bundleID: "com.apple.dt.Xcode", appName: "Xcode", setupID: write.id)
+        state.updateFrontmostApp("com.apple.dt.Xcode", selfBundleID: deckleID)
+        XCTAssertEqual(state.activeAppSetup, write)
+
+        // Snoozing hides the per-app override so menu chrome matches saved settings.
+        state.snooze(minutes: 30)
+        XCTAssertNil(state.activeAppSetup)
+        XCTAssertEqual(state.displayedTexture.id, "evening-shade")
+        XCTAssertEqual(state.effectiveIntensity, 0.31, accuracy: 0.00001)
+        state.cancelSnooze()
+        XCTAssertEqual(state.activeAppSetup, write)
+
+        // Power-pausing likewise shows saved settings and restores the app setup on resume.
+        state.pauseOnBattery = true
+        state.isOnBattery = true
+        XCTAssertTrue(state.isPowerPaused)
+        XCTAssertNil(state.activeAppSetup)
+        XCTAssertEqual(state.displayedTexture.id, "evening-shade")
+        state.resumeFromPowerPause()
+        XCTAssertEqual(state.activeAppSetup, write)
+
+        // Pausing shows saved settings; adjusting sliders or saving a setup while paused
+        // operates on saved settings and suspends the app override upon re-enabling.
+        state.isEnabled = false
+        XCTAssertNil(state.activeAppSetup)
+        XCTAssertTrue(state.saveDeskSetup(name: "Base Copy"))
+        XCTAssertEqual(state.deskSetups.last?.textureID, "evening-shade")
+
+        state.adjustDisplayedSettings(intensity: 0.36)
+        XCTAssertEqual(state.intensity, 0.36, accuracy: 0.00001)
+        state.isEnabled = true
+        XCTAssertNil(state.activeAppSetup)
+        XCTAssertEqual(state.effectiveTexture.id, "evening-shade")
+        XCTAssertEqual(state.effectiveIntensity, 0.36, accuracy: 0.00001)
+    }
+
     func testPerAppSetupStringsExistInAllLocalizationCatalogs() throws {
         let required = [
             "Add App Setup…",
